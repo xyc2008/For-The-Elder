@@ -23,6 +23,7 @@ import com.fortheelder.domain.play.OddOne
 import com.fortheelder.domain.play.OrderRound
 import com.fortheelder.domain.play.PlayHint
 import com.fortheelder.domain.play.ReverseGrid
+import com.fortheelder.domain.play.SchulteGrid
 import com.fortheelder.ui.common.CommonVoice
 import com.fortheelder.ui.home.HomeVoice
 import com.fortheelder.ui.onboard.OnboardVoice
@@ -67,10 +68,10 @@ import org.junit.runners.model.Statement
  * 这是真实残余，写在这里而不是假装没有。R28/R29 那条「屏幕级用例不许动真数据」的口径仍然成立，
  * 本类是有理由的例外——它要证的东西只有真入口能给。
  *
- * ## 七例都从"刚装好"起步
+ * ## 八例都从"刚装好"起步
  *
  * 外层规则 `真存储从零起步` 在 Activity 起来**之前**抹一次真存储，并核 `onboardingDone == false`；
- * 用例跑完再抹一次并核干净。所以七例互不依赖、也不依赖执行顺序。
+ * 用例跑完再抹一次并核干净。所以八例互不依赖、也不依赖执行顺序。
  * 摆起点只能放在**外层规则**里，不能放 `@Before`：JUnit 的规则 `before` 跑在 `@Before` 之前，
  * 而 `createAndroidComposeRule` 在它自己的 `before` 里就把 Activity 拉起来了——
  * 放进 `@Before` 就变成"先起界面、再擦数据"，界面还停在旧状态上。
@@ -265,14 +266,18 @@ class CorePathEndToEndDeviceTest {
      * `SIDE * SIDE - 2` 个词各只出现一次，也能逐个钉住。真正的边界因此收窄成两句：
      * `faceOf` 不给真字的局（记一记的牌背）、靠先后认的局（舒尔特、倒着点、单双数）。
      *
-     * ## 这一个类到这一轮为止只覆盖了八个游戏里的四个
+     * ## 这一个类到这一轮为止只覆盖了八个游戏里的五个
      *
-     * 本类的四、五、六、七例依次真玩了「找一个不一样的」「单双数」「倒着点」「找出一样的」；
-     * 另外四个游戏到这一轮为止仍然只有**注入容器下**的证据（`PlayScreenTest`）。
+     * 本类的四、五、六、七、八例依次真玩了「找一个不一样的」「单双数」「倒着点」「找出一样的」
+     * 「舒尔特方格」；另外三个游戏到这一轮为止仍然只有**注入容器下**的证据（`PlayScreenTest`）。
      * 这几条不假装把那个缺口一次补上：每从真入口真玩通一个，缺口就少一个。
      *
+     * 第 161 轮的第八例补的是舒尔特方格：它与「单双数」「倒着点」共用同一个 `OrderRound` 实现，
+     * 差别只在 `order` 的来源（这一局恒是 1 到 25 的升序），所以它顺带证明「按字找格子」这条判据
+     * 对同一个实现下的第三份次序也成立。
+     *
      * `docs/03`、`docs/06`、`docs/07` 与 `records` 里第 158 / 159 轮写下的「三个」「另外五个游戏」
-     * 是历史快照，按 ADR-070「历史快照不回改」留在原处，这段以第 160 轮为准。
+     * 是历史快照，按 ADR-070「历史快照不回改」留在原处，这段以第 161 轮为准。
      */
     @Test
     fun 从真入口真玩完一局找一个不一样的() {
@@ -497,6 +502,71 @@ class CorePathEndToEndDeviceTest {
         assertEquals("回到首页就不该还留着结束卡", 0, count(PlayVoice.leaveLabel))
     }
 
+    // ---- 第八例：从真入口真玩完一局「舒尔特方格」（第 161 轮加） ----
+
+    /**
+     * 舒尔特方格是第三份「按先后顺序点」的局：1 到 25 挨着点一遍，一共 25 步。
+     *
+     * 它跟「单双数」「倒着点」共用同一套 `OrderRound` 实现（`tap` 里那三条分支是同一份代码），
+     * 差别只在 `order` 是怎么来的：单双数是先单后双、倒着点是从 25 往小，这一局恒是 1 到 25 升序。
+     * 三例一起，才说明「按字找格子」这条判据对同一个实现下的三份次序都成立，
+     * 而不是只对其中某一局恰好成立。
+     *
+     * 它也比上面两例多钉一格：这一例真点了一次**已经点过的那一格**，看它给的是
+     * 「这个已经点过了」而不是「还在后面，不急」——`tap` 里那两条分支的区别只有这样才看得见。
+     */
+    @Test
+    fun 从真入口真玩完一局舒尔特方格() {
+        走完引导("老孙")
+
+        tap(HomeVoice.playAction)
+        compose.waitUntil(TIMEOUT_MILLIS) { count(PlayVoice.chooseTitle) > 0 }
+        tap(SchulteGrid.game.name)
+        compose.waitUntil(TIMEOUT_MILLIS) { count(PlayVoice.startLabel) > 0 }
+        tap(PlayVoice.startLabel)
+
+        // 开局头一句就是这一局的第一个数：舒尔特从 1 起。
+        compose.waitUntil(TIMEOUT_MILLIS) { count(舒尔特头一句) > 0 }
+        assertEquals("开局该说这一局第一个该点的数", 1, count(舒尔特头一句))
+
+        // 25 个数各摆一格：按整串相等数，每个数只该出现一次。
+        for (n in 舒尔特局面.order) assertEquals("盘面上「$n」该只有一格", 1, count(n))
+
+        // 先点一个还轮不到的（排在第二位那个）：只回一句话，一局没完。
+        tapCell(舒尔特局面.order[1], 0)
+        assertEquals("点错了只说这一句", 1, count(PlayHint.NOT_YET.text))
+        assertEquals("点错不该把这一局了掉", 0, countContaining(舒尔特结束语前半))
+
+        // 点第一个该点的：那句话清掉，并且直接问到下一个。
+        tapCell(舒尔特局面.order[0], 0)
+        assertEquals("点对了那句话就该清掉", 0, count(PlayHint.NOT_YET.text))
+        assertEquals("点对之后该问下一个", 1, count(舒尔特第二句))
+
+        // 再点一次刚点过的那一格：它已经了了，给的不是上面那句话。
+        tapCell(舒尔特局面.order[0], 0)
+        assertEquals("点已经点过的那一格", 1, count(PlayHint.ALREADY_DONE.text))
+        assertEquals("点过的格子不该被当成「还在后面」", 0, count(PlayHint.NOT_YET.text))
+
+        // 剩下的按先后点完，然后该出结束卡。
+        for (n in 舒尔特局面.order.drop(1)) tapCell(n, 0)
+        compose.waitUntil(TIMEOUT_MILLIS) { count(PlayVoice.leaveLabel) > 0 }
+
+        assertEquals("结束卡该说刚才真发生的事", 1, countContaining(舒尔特结束语前半))
+        assertEquals("顺序点完的局该说用时只留在这里", 1, countContaining(PlayVoice.doneNote(舒尔特局面)))
+        // 秒数是真计时出来的，整句断不了，所以断「这一局用了」这几个字（与第五、六例同一个口径）。
+        assertEquals("顺序点完的局该报用时", 1, countContaining("这一局用了"))
+
+        for (word in 不催人的字眼) assertEquals("结束卡上出现了「$word」", 0, countContaining(word))
+        assertEquals(1, count(PlayVoice.leaveLabel))
+        assertEquals(0, count(PlayVoice.startLabel))
+        assertEquals("这一页不留任何能放成绩的东西", 0, scoreLikeTables())
+
+        tap(PlayVoice.leaveLabel)
+        compose.waitUntil(TIMEOUT_MILLIS) { count(HomeVoice.sectionPlay) > 0 }
+        assertEquals("点了退路之后该回到首页", 1, count(HomeVoice.talkAction))
+        assertEquals("回到首页就不该还留着结束卡", 0, count(PlayVoice.leaveLabel))
+    }
+
     // ---- 走法与读数 ----
 
     /** 引导第一页（它独有「它现在会做的」那一栏）。首页首帧还在读盘，所以必须等。 */
@@ -504,7 +574,7 @@ class CorePathEndToEndDeviceTest {
         compose.waitUntil(TIMEOUT_MILLIS) { count(OnboardVoice.doesSection) > 0 }
     }
 
-    /** 自己走完引导三页，停在首页上。七例都从"刚装好"起步，所以每例各走一遍。 */
+    /** 自己走完引导三页，停在首页上。八例都从"刚装好"起步，所以每例各走一遍。 */
     private fun 走完引导(称呼: String) {
         等首屏出现()
         tapPinned(OnboardVoice.nextButton)
@@ -631,6 +701,13 @@ class CorePathEndToEndDeviceTest {
     /** 找一样的（第 160 轮加）。它按规则取字，与上面几份同一个路子。 */
     private val 找一样局面 = FindPair.deal(Random(1))
     private val 找一样头一句 get() = PlayVoice.headline(找一样局面)
+
+    /** 舒尔特方格（第 161 轮加）。它与单双数、倒着点共用同一份 `OrderRound` 实现，取字的路子也相同。 */
+    private val 舒尔特局面: OrderRound = SchulteGrid.deal(Random(1))
+    private val 舒尔特头一句 get() = PlayVoice.headline(舒尔特局面)
+    private val 舒尔特第二句 get() = PlayVoice.headline(舒尔特局面.copy(step = 1))
+    private val 舒尔特结束语 get() = PlayVoice.doneLine(舒尔特局面, 0)
+    private val 舒尔特结束语前半 get() = 舒尔特结束语.substringBefore("这一局用了")
 
     /** 结束卡上不许出现的催人字眼。与 `PlayScreenTest` 那份同源，但两个类取不到彼此。 */
     private val 不催人的字眼 =
