@@ -448,6 +448,9 @@ class RunScriptRealActionGuardTest {
      * 第 158 轮第二次动产品码（新增 `domain/play/OddEvenGrid.kt` 与目录里第八条 `PlayGame(...)`），
      * 产物换代成 11,212,409 字节 / `199de20613721bc4108997495e23a989` —— 字节数与第 150 轮那一代
      * 恰好相同而 md5 不同（同尺寸不同内容，认领靠 md5、不靠字节数）。
+     * 第 165 轮第三次动产品码（`domain/play/OddOne.kt` 添一个把数目译成汉字的顶层函数、`ui/play/PlayVoice.kt`
+     * 改两处局内文案），产物换代成 11,212,409 字节 / `ec7f18a4b34afc309877c98e092f717f` —— 与第 159 轮
+     * 那一代尺寸相同而 md5 不同，仍靠 md5 认领。
      *
      * 换代时**不许回头改那十九份历史证据的表头**：`git log --name-status -- records/branch-evidence/` 里
      * 每份都只有一次新增（`A`）、从没出现过 `M` / `D` —— 十九份 `.log` 自各自那一跑入库起一个字都没被改过，
@@ -497,6 +500,11 @@ class RunScriptRealActionGuardTest {
             11212409,
             "8f3c2225552ebdab6f232e097223a422",
             "第 159 轮只改 androidTest 源码与文档、main 一个字未动，重跑 assembleDebug 得到的一代（同一份源码构建不可逐字节复现），与第 158 轮同尺寸不同 md5",
+        ),
+        160 to Triple(
+            11212409,
+            "ec7f18a4b34afc309877c98e092f717f",
+            "第 165 轮产品码真改（OddOne.kt 添译字函数、PlayVoice.kt 改两处局内文案），与第 159 轮同尺寸不同 md5，认领靠 md5 不靠字节数",
         ),
     )
 

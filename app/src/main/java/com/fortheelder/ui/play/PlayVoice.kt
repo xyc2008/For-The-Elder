@@ -8,6 +8,7 @@ import com.fortheelder.domain.play.PlayGame
 import com.fortheelder.domain.play.PlayRound
 import com.fortheelder.domain.play.SameKindRound
 import com.fortheelder.domain.play.SubtractRound
+import com.fortheelder.domain.play.spokenCount
 
 /**
  * 这一页上所有的话。
@@ -95,7 +96,7 @@ object PlayVoice {
         is SubtractRound -> "${round.current} 减 ${round.deduction} 是多少？"
         is MemoryRound -> "一次翻两张，一样的配成一对"
         is SameKindRound -> "把「${round.kindLabel}」都点出来，一共 ${round.stepsToFinish} 个"
-        is OddOneRound -> "有两个跟别人不一样，都点出来"
+        is OddOneRound -> "有${spokenCount(round.stepsToFinish)}个跟别人不一样，都点出来"
     }
 
     /**
@@ -120,7 +121,7 @@ object PlayVoice {
         is SubtractRound -> "${round.stepsToFinish} 道都算好了。"
         is MemoryRound -> "${round.pairs} 对都配上了。"
         is SameKindRound -> "${round.stepsToFinish} 个都点出来了。"
-        is OddOneRound -> "那两个不一样的都找到了。"
+        is OddOneRound -> "那${spokenCount(round.stepsToFinish)}个不一样的都找到了。"
     }
 
     /**

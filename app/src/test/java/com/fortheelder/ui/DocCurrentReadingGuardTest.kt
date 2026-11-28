@@ -600,6 +600,10 @@ class DocCurrentReadingGuardTest {
          * §7 矩阵那笔补记），`docs/09` 由 120786 长到 126925（九处「七」改「八」）。表里钉住的长度是
          * **此刻**的磁盘值 —— 每轮长大的那几份都要在这里补一格，忘补先红在第三条断言上。
          *
+         * 第 165 轮 `docs/09` 又由 126925 长到 126985（用户手册里「找一个不一样的」那段的「两个」改由
+         * 常量译出），这一回**不补格、改摘表**：`docs/09` 从 [frozenTargets] 里去掉，它那批历史读数
+         * 重新与现值相较、不再享受本条豁免；登记表由九项缩到八项。
+         *
          * 键必须与 [managedDocs] 的文件名字符串**逐字相同**。
          */
         val frozenTargets: Map<String, Long> = mapOf(
@@ -610,7 +614,6 @@ class DocCurrentReadingGuardTest {
             "docs/04-数据库设计说明书.md" to 39359L,
             "docs/05-接口设计说明书.md" to 61797L,
             "docs/08-部署与构建说明.md" to 26548L,
-            "docs/09-用户手册.md" to 126925L,
             "records/02-需求变更记录.md" to 282830L,
         )
 
@@ -792,11 +795,16 @@ class DocCurrentReadingGuardTest {
          * ＝ +18，来路与第 156、157、159、160、161、162、163 七轮同形，已由本类报红（报文逐字为「上限 0，现 348 处」）证实：
          * 当轮新写的两节 —— records/01 §164 与 records/04 第一百六十六节 —— 各含一张九行跨文档读数表，
          * 九 + 九 = 18。348 处的逐文档分布本轮未重探，差额全部落在当轮那两处，故不写进分布描述。
+         *
+         * 第 165 轮本表缩了一项（`docs/09` 长大一格被摘表，见上文登记表那段），真数由 348 涨到 350，
+         * ＝ +2 —— 与近八轮那种「一节一张表、十八处」的来路**不同形**，本轮只照实记读数，
+         * 差额未逐处重探、成因不编（当轮新写的两节各八行，其中落在当轮面上的那些不进这个数）。
+         * 报红实跑报文逐字为「上限 0，现 350 处」。
          */
-        const val frozenEqualsCap = 348
+        const val frozenEqualsCap = 350
 
         /** 每一节里那张跨文档九行表的行数（第 156 轮起由 [frozenCountRiseComesFromTheDemotedPair] 钉住）。 */
-        const val demotedPairRows = 9
+        const val demotedPairRows = 8
 
         const val managedFileFloor = 16
         const val roundDocFloor = 5

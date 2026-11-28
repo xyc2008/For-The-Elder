@@ -42,8 +42,8 @@ object OddOne {
     val game: PlayGame = PlayGame(
         id = ID,
         name = "找一个不一样的",
-        howTo = "格子里大部分是一样的东西，只有两个跟别人不一样；" +
-            "把这两个都点出来就完了。",
+        howTo = "格子里大部分是一样的东西，只有${spokenCount(ODD_COUNT)}个跟别人不一样；" +
+            "把${spokenCount(ODD_COUNT)}个都点出来就完了。",
         columns = COLUMNS,
         longestSeconds = 60,
         deal = ::deal,
@@ -116,4 +116,34 @@ data class OddOneRound(
         if (index in oddIndexes) return copy(found = found + index, hint = PlayHint.NONE)
         return copy(hint = PlayHint.NOT_THIS_ONE)
     }
+}
+
+/**
+ * 把一个数目说成中文，给的是**量词前面**那半句的读法：2 读「两」不是「二」——
+ * 「两个」才是话，「二个」不是。
+ *
+ * 为什么要有它：这个游戏带「几个」的数出现在三句话里——[OddOne.game] 的玩法说明、
+ * `ui/play/PlayVoice.headline`（「有…个跟别人不一样」）和 `PlayVoice.doneLine`
+ * （「那…个不一样的都找到了」）。三处说的其实是同一件事：[ODD_COUNT] 有几格不一样。
+ * 从前三处各手写一个「两」，[ODD_COUNT] 一改，屏幕上就有三句话变成假话。数目译字这一步
+ * 收到这里，改常量就只改一处，屏幕上的话与常量同源。
+ *
+ * 只覆盖到十二。台上会数出来的数目一个是 [ODD_COUNT]（二）、一个是找同类那一局的
+ * [SameKindRound.stepsToFinish]（四），十二是 [CELLS] 的量级，多留几档是为了以后真加格子。
+ * 超出去回落成阿拉伯数字：与其硬编一个说不定错的汉字读法，不如把数目照原样说出来。
+ */
+internal fun spokenCount(n: Int): String = when (n) {
+    1 -> "一"
+    2 -> "两"
+    3 -> "三"
+    4 -> "四"
+    5 -> "五"
+    6 -> "六"
+    7 -> "七"
+    8 -> "八"
+    9 -> "九"
+    10 -> "十"
+    11 -> "十一"
+    12 -> "十二"
+    else -> n.toString()
 }

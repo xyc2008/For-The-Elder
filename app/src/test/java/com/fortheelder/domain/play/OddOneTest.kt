@@ -314,4 +314,16 @@ class OddOneTest {
         )
         assertTrue("玩法说明里没有说「不一样」这回事", OddOne.game.howTo.contains("不一样"))
     }
+
+    // ---- 数目译字 ----
+
+    @Test
+    fun spokenCountReadsTwoAsLiangAndFallsBackOutsideItsRange() {
+        assertEquals("两", spokenCount(2))
+        assertEquals("四", spokenCount(4))
+        assertEquals("十一", spokenCount(11))
+        assertEquals("十二", spokenCount(12))
+        assertEquals("0", spokenCount(0))
+        assertEquals("13", spokenCount(13))
+    }
 }
