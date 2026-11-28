@@ -18,6 +18,8 @@ import com.fortheelder.data.prefs.AppSettings
 import com.fortheelder.data.prefs.FontSize
 import com.fortheelder.domain.play.CardWords
 import com.fortheelder.domain.play.FindPair
+import com.fortheelder.domain.play.Memory
+import com.fortheelder.domain.play.MemoryRound
 import com.fortheelder.domain.play.OddEvenGrid
 import com.fortheelder.domain.play.OddOne
 import com.fortheelder.domain.play.OrderRound
@@ -70,10 +72,10 @@ import org.junit.runners.model.Statement
  * 这是真实残余，写在这里而不是假装没有。R28/R29 那条「屏幕级用例不许动真数据」的口径仍然成立，
  * 本类是有理由的例外——它要证的东西只有真入口能给。
  *
- * ## 九例都从"刚装好"起步
+ * ## 十例都从"刚装好"起步
  *
  * 外层规则 `真存储从零起步` 在 Activity 起来**之前**抹一次真存储，并核 `onboardingDone == false`；
- * 用例跑完再抹一次并核干净。所以九例互不依赖、也不依赖执行顺序。
+ * 用例跑完再抹一次并核干净。所以十例互不依赖、也不依赖执行顺序。
  * 摆起点只能放在**外层规则**里，不能放 `@Before`：JUnit 的规则 `before` 跑在 `@Before` 之前，
  * 而 `createAndroidComposeRule` 在它自己的 `before` 里就把 Activity 拉起来了——
  * 放进 `@Before` 就变成"先起界面、再擦数据"，界面还停在旧状态上。
@@ -268,10 +270,11 @@ class CorePathEndToEndDeviceTest {
      * `SIDE * SIDE - 2` 个词各只出现一次，也能逐个钉住。真正的边界因此收窄成两句：
      * `faceOf` 不给真字的局（记一记的牌背）、靠先后认的局（舒尔特、倒着点、单双数）。
      *
-     * ## 这一个类到这一轮为止只覆盖了八个游戏里的六个
+     * ## 这一个类到这一轮为止只覆盖了八个游戏里的七个
      *
-     * 本类的四、五、六、七、八、九例依次真玩了「找一个不一样的」「单双数」「倒着点」「找出一样的」
-     * 「舒尔特方格」「算一算」；另外两个游戏到这一轮为止仍然只有**注入容器下**的证据（`PlayScreenTest`）。
+     * 本类的四、五、六、七、八、九、十例依次真玩了「找一个不一样的」「单双数」「倒着点」「找出一样的」
+     * 「舒尔特方格」「算一算」「记一记」；余下的「找同类」到这一轮为止仍然只有**注入容器下**的证据
+     * （`PlayScreenTest`）。
      * 这几条不假装把那个缺口一次补上：每从真入口真玩通一个，缺口就少一个。
      *
      * 第 161 轮的第八例补的是舒尔特方格：它与「单双数」「倒着点」共用同一个 `OrderRound` 实现，
@@ -283,8 +286,15 @@ class CorePathEndToEndDeviceTest {
      * 它的提示只剩一条：点错只给「不是这个」，`NOT_YET` 与 `ALREADY_DONE` 两句话在本局里
      * 根本不会出现——这两条也写成断言，不是注释。
      *
+     * 第 163 轮的第十例补的是记一记，它把「按字找格子」这条判据的边界又往里推了一格：
+     * 这一局在盖着的时候**牌面不给真字**（`faceOf` 返回 `Memory.BACK`），十二格全是同一句话，
+     * 所以「整串数一遍、`single` 取出那一张」在这里失效。这一例改成照 `PlayScreenTest` 里
+     * 那条记一记的走法：永远只点「盖着序列的第 0 个」，用「某个卡字在屏幕上出现几次」认牌——
+     * 零次是还盖着，一次是翻开了，两次是配上了。配对失败时把两张盖回去、再重翻第一张，
+     * 「第 0 个盖着的」在同一局面内始终回到同一张牌，那条走法因此自洽，并且有自检断言钉着。
+     *
      * `docs/03`、`docs/06`、`docs/07` 与 `records` 里第 158 / 159 轮写下的「三个」「另外五个游戏」
-     * 是历史快照，按 ADR-070「历史快照不回改」留在原处，这一段的覆盖数与本句以第 162 轮为准。
+     * 是历史快照，按 ADR-070「历史快照不回改」留在原处，这一段的覆盖数与本句以第 163 轮为准。
      */
     @Test
     fun 从真入口真玩完一局找一个不一样的() {
@@ -650,6 +660,108 @@ class CorePathEndToEndDeviceTest {
         assertEquals("回到首页就不该还留着结束卡", 0, count(PlayVoice.leaveLabel))
     }
 
+    // ---- 第十例：从真入口真玩完一局「记一记」（第 163 轮加） ----
+
+    /**
+     * 记一记是这一层第一份**牌背不给真字**的局：盖着的十二格写的都是 `Memory.BACK`（「盖着」），
+     * 所以上面几例通用的「按字找格子」在这里失效——同一个字在盘上出现十二次，`single` 挑不出哪一张。
+     *
+     * 这一例照 `PlayScreenTest` 里那条记一记的走法：永远只点「盖着序列的第 0 个」，用「某个卡字
+     * 在屏幕上出现几次」认牌。零次是还盖着，一次是翻开了，两次是配上了。
+     *
+     * 为什么「第 0 个盖着的」总能回到同一张牌：盖着的那些格子在语义树里的先后就是牌阵的行主序，
+     * 而每次「翻一张→配错→盖回去」之后，盖着的集合回到与这一次翻之前**完全相同**的样子，
+     * 于是同一个下标又指向同一格。这条走法因此自洽，不需要另造一张「位子→格子」的映射表
+     * （第 162 轮跑那条算一算时，正是照抄种子局面的 `choices` 认格子认错了——教训与这条同源）。
+     *
+     * 最后一对是唯一看不到「两张同框」的一对：配上的同一刻这一局就收了、盘面下屏，所以判据
+     * 换成「盘上再没有盖着的牌」（`PlayScreenTest` 里也把这个坑逐字写在 KDoc 里）。
+     *
+     * `ALREADY_DONE` 那句提示是这一例相对注入容器那条走法的增量：翻开第一张之后再点它一次，
+     * 牌**不该**盖回去，只该说那句「已经点过了」。领域层那一支写在 `Memory.tap` 里
+     * （`open.index == index -> copy(hint = PlayHint.ALREADY_DONE)`），注入容器那条没有钉过它。
+     *
+     * 这一局没有计时、也没有成绩（`MemoryRound` 里没有任何放时间或分数的字段），结束卡只说
+     * 几句配上了，不许报用时、也不许冒催人字眼（AC-16.3 那一组口径）。
+     *
+     * ⚠️ 那条「这一轮一次都没翻错」的自检有 **1/10395** 的余量：六对里每对的第一张都正好是
+     * 搭档的局真的存在，那一局这条会红。`PlayScreenTest` 里那条记一记的用例登记的是同一件事，
+     * 不是新缺口。
+     */
+    @Test
+    fun 从真入口真玩完一局记一记() {
+        走完引导("老王")
+
+        tap(HomeVoice.playAction)
+        compose.waitUntil(TIMEOUT_MILLIS) { count(PlayVoice.chooseTitle) > 0 }
+        tap(Memory.game.name)
+        compose.waitUntil(TIMEOUT_MILLIS) { count(PlayVoice.startLabel) > 0 }
+        tap(PlayVoice.startLabel)
+
+        // 一进来：头一句在，十二张牌一张字都没露。
+        compose.waitUntil(TIMEOUT_MILLIS) { count(记一记头一句) > 0 }
+        assertEquals("开局该说这一局要做什么", 1, count(记一记头一句))
+        assertEquals("开局该有十二张盖着的牌", Memory.PAIRS * 2, count(Memory.BACK))
+        for (word in CardWords.all) assertEquals("开局就把「$word」露出来了", 0, count(word))
+
+        val 配上的 = mutableListOf<String>()
+        var 翻错几次 = 0
+        repeat(Memory.PAIRS) {
+            tapCell(Memory.BACK, 0)
+            val word = CardWords.all.filterNot { it in 配上的 }.single { count(it) > 0 }
+
+            // 再点一次刚翻开的那一张：牌不该盖回去，只该说那句「已经点过了」。
+            tapFace(word)
+            assertEquals("再点一次翻开的牌该只说这一句", 1, count(PlayHint.ALREADY_DONE.text))
+            assertEquals("点的是同一张牌，它不该盖回去", 1, count(word))
+
+            var 试到第几个 = 0
+            while (true) {
+                tapCell(Memory.BACK, 试到第几个)
+                if (count(word) == 2) break
+
+                // 最后一对配上的同一刻盘面就下屏了，「两张同框」在屏幕上根本观察不到。
+                // 不假装看见了它，改成正面确认「盘面已经没了」。
+                if (配上的.size == Memory.PAIRS - 1) {
+                    assertEquals("最后一对配上了，盘面却没下屏", 0, count(Memory.BACK))
+                    break
+                }
+
+                // 不是一对：只回一句话，两张都还露着。
+                assertEquals("配错了该说这一句", 1, count(PlayHint.MISSED_PAIR.text))
+                assertEquals("配错了那一对不该收起来", 1, count(word))
+
+                // 点一下盖回去：两张一起回到牌背，那句话也收走。
+                tapCell(Memory.BACK, 0)
+                assertEquals("盖回去了那句话还在", 0, count(PlayHint.MISSED_PAIR.text))
+                assertEquals("盖回去了牌面还露着", 0, count(word))
+
+                // 重翻第一张，接着试下一格。
+                tapCell(Memory.BACK, 0)
+                assertEquals("重翻之后第一张没露出来", 1, count(word))
+                试到第几个++
+                翻错几次++
+            }
+            配上的 += word
+        }
+        assertEquals("这一轮一次都没翻错，那句提示根本没被验到", true, 翻错几次 >= 1)
+
+        compose.waitUntil(TIMEOUT_MILLIS) { count(PlayVoice.leaveLabel) > 0 }
+        assertEquals("结束卡该说六对都配上了", 1, countContaining("6 对都配上了"))
+        assertEquals("结束卡该说这一局只留在屏幕上", 1, countContaining(PlayVoice.doneNote(记一记局面)))
+        assertEquals("这一局根本不在计时，就不该报用时", 0, countContaining("这一局用了"))
+
+        for (word in 不催人的字眼) assertEquals("结束卡上出现了「$word」", 0, countContaining(word))
+        assertEquals(1, count(PlayVoice.leaveLabel))
+        assertEquals(0, count(PlayVoice.startLabel))
+        assertEquals("这一页不留任何能放成绩的东西", 0, scoreLikeTables())
+
+        tap(PlayVoice.leaveLabel)
+        compose.waitUntil(TIMEOUT_MILLIS) { count(HomeVoice.sectionPlay) > 0 }
+        assertEquals("点了退路之后该回到首页", 1, count(HomeVoice.talkAction))
+        assertEquals("回到首页就不该还留着结束卡", 0, count(PlayVoice.leaveLabel))
+    }
+
     // ---- 走法与读数 ----
 
     /** 引导第一页（它独有「它现在会做的」那一栏）。首页首帧还在读盘，所以必须等。 */
@@ -657,7 +769,7 @@ class CorePathEndToEndDeviceTest {
         compose.waitUntil(TIMEOUT_MILLIS) { count(OnboardVoice.doesSection) > 0 }
     }
 
-    /** 自己走完引导三页，停在首页上。九例都从"刚装好"起步，所以每例各走一遍。 */
+    /** 自己走完引导三页，停在首页上。十例都从"刚装好"起步，所以每例各走一遍。 */
     private fun 走完引导(称呼: String) {
         等首屏出现()
         tapPinned(OnboardVoice.nextButton)
@@ -702,6 +814,16 @@ class CorePathEndToEndDeviceTest {
      * 顺序即下标顺序：`PlayGrid` 按 `cells.chunked(columns)` 行主序铺格子（见 `PlayScreen.kt`）。
      */
     private fun tapCell(text: String, index: Int) {
+        compose.waitUntil(TIMEOUT_MILLIS) { count(text) > index }
+        compose.onAllNodesWithText(text)[index].performScrollTo().performClick()
+    }
+
+    /**
+     * 点一张**已经翻开**的牌。`tapCell` 只能按牌背上的字找节点，翻开之后那一格写的是卡字本身，
+     * 再拿 [Memory.BACK] 就找不到它了。同一张牌刚翻过一次时只有它那一个节点带这个字，
+     * 所以按序取第 [index] 个（第 163 轮的第十例要用）。
+     */
+    private fun tapFace(text: String, index: Int = 0) {
         compose.waitUntil(TIMEOUT_MILLIS) { count(text) > index }
         compose.onAllNodesWithText(text)[index].performScrollTo().performClick()
     }
@@ -814,6 +936,19 @@ class CorePathEndToEndDeviceTest {
      */
     private val 算一算可能出现的数: Set<Int> =
         (1..40).flatMap { SubtractSeven.deal(Random(it)).questions }.flatMap { it.choices }.toSet()
+
+    /**
+     * 记一记（第 163 轮加）。
+     *
+     * `PlayVoice.headline` / `doneLine` 只按 `is MemoryRound` 取字，与牌面摆成什么样无关，
+     * 所以这里随便给一副局面就够。`deal` 用的是固定种子，同一颗种子出同一局。
+     *
+     * 但**不拼「结束语前半」**：这一局的 `doneLine` 里没有「这一局用了」，`substringBefore`
+     * 会把整句原样返回，那样的断言等于没断。用时那一条按「不许出现」来断（与第九例同一个口径）。
+     */
+    private val 记一记局面: MemoryRound = Memory.deal(Random(1))
+
+    private val 记一记头一句 get() = PlayVoice.headline(记一记局面)
 
     /** 结束卡上不许出现的催人字眼。与 `PlayScreenTest` 那份同源，但两个类取不到彼此。 */
     private val 不催人的字眼 =
