@@ -18,6 +18,7 @@ import com.fortheelder.data.prefs.AppSettings
 import com.fortheelder.data.prefs.FontSize
 import com.fortheelder.domain.play.CardWords
 import com.fortheelder.domain.play.FindPair
+import com.fortheelder.domain.play.KindWords
 import com.fortheelder.domain.play.Memory
 import com.fortheelder.domain.play.MemoryRound
 import com.fortheelder.domain.play.OddEvenGrid
@@ -25,6 +26,8 @@ import com.fortheelder.domain.play.OddOne
 import com.fortheelder.domain.play.OrderRound
 import com.fortheelder.domain.play.PlayHint
 import com.fortheelder.domain.play.ReverseGrid
+import com.fortheelder.domain.play.SameKind
+import com.fortheelder.domain.play.SameKindRound
 import com.fortheelder.domain.play.SchulteGrid
 import com.fortheelder.domain.play.SubtractRound
 import com.fortheelder.domain.play.SubtractSeven
@@ -72,10 +75,10 @@ import org.junit.runners.model.Statement
  * 这是真实残余，写在这里而不是假装没有。R28/R29 那条「屏幕级用例不许动真数据」的口径仍然成立，
  * 本类是有理由的例外——它要证的东西只有真入口能给。
  *
- * ## 十例都从"刚装好"起步
+ * ## 十一例都从"刚装好"起步
  *
  * 外层规则 `真存储从零起步` 在 Activity 起来**之前**抹一次真存储，并核 `onboardingDone == false`；
- * 用例跑完再抹一次并核干净。所以十例互不依赖、也不依赖执行顺序。
+ * 用例跑完再抹一次并核干净。所以十一例互不依赖、也不依赖执行顺序。
  * 摆起点只能放在**外层规则**里，不能放 `@Before`：JUnit 的规则 `before` 跑在 `@Before` 之前，
  * 而 `createAndroidComposeRule` 在它自己的 `before` 里就把 Activity 拉起来了——
  * 放进 `@Before` 就变成"先起界面、再擦数据"，界面还停在旧状态上。
@@ -270,12 +273,12 @@ class CorePathEndToEndDeviceTest {
      * `SIDE * SIDE - 2` 个词各只出现一次，也能逐个钉住。真正的边界因此收窄成两句：
      * `faceOf` 不给真字的局（记一记的牌背）、靠先后认的局（舒尔特、倒着点、单双数）。
      *
-     * ## 这一个类到这一轮为止只覆盖了八个游戏里的七个
+     * ## 这一个类到这一轮为止覆盖了八个游戏里的八个
      *
-     * 本类的四、五、六、七、八、九、十例依次真玩了「找一个不一样的」「单双数」「倒着点」「找出一样的」
-     * 「舒尔特方格」「算一算」「记一记」；余下的「找同类」到这一轮为止仍然只有**注入容器下**的证据
-     * （`PlayScreenTest`）。
-     * 这几条不假装把那个缺口一次补上：每从真入口真玩通一个，缺口就少一个。
+     * 本类的四、五、六、七、八、九、十、十一例依次真玩了「找一个不一样的」「单双数」「倒着点」
+     * 「找出一样的」「舒尔特方格」「算一算」「记一记」「找同类」。八个游戏到这一轮为止
+     * **每一个都从真入口真玩通了一局**，不再有只剩注入容器下证据的游戏。
+     * 这几条不假装一次补上：每从真入口真玩通一个，缺口就少一个，这一轮补的是最后一个。
      *
      * 第 161 轮的第八例补的是舒尔特方格：它与「单双数」「倒着点」共用同一个 `OrderRound` 实现，
      * 差别只在 `order` 的来源（这一局恒是 1 到 25 的升序），所以它顺带证明「按字找格子」这条判据
@@ -293,8 +296,16 @@ class CorePathEndToEndDeviceTest {
      * 零次是还盖着，一次是翻开了，两次是配上了。配对失败时把两张盖回去、再重翻第一张，
      * 「第 0 个盖着的」在同一局面内始终回到同一张牌，那条走法因此自洽，并且有自检断言钉着。
      *
+     * 第 164 轮的第十一例补的是找同类，也就是最后一个缺口。它的难点与前十例都不同：
+     * 这一局的种子是 `deal` 当场抽的，测试拿不到，**要「找哪一类」只能从屏幕上读**。
+     * 好在 `PlayVoice.headline` 把类名与个数都写进了头一句（「把「水果」都点出来，一共 4 个」），
+     * 于是按 `KindWords.kinds` 逐个用子串匹配去认，认出那一类之后要点的格子就是它 `words.take(4)`——
+     * 屏幕上给的那句话与盘上真能点掉的格子因此被钉在一起：点满那四个就出结束卡，点错、多点都不出。
+     * 这一例还顺手钉住这局刻意不用的两句提示：`NOT_THIS_ONE` 在点错时出现，`ALREADY_DONE`
+     * 在重复点同一格时出现，而 `PICKED` 这一档 `markOf` 从不下发（点过的格子只是被压暗，字还在）。
+     *
      * `docs/03`、`docs/06`、`docs/07` 与 `records` 里第 158 / 159 轮写下的「三个」「另外五个游戏」
-     * 是历史快照，按 ADR-070「历史快照不回改」留在原处，这一段的覆盖数与本句以第 163 轮为准。
+     * 是历史快照，按 ADR-070「历史快照不回改」留在原处，这一段的覆盖数与本句以第 164 轮为准。
      */
     @Test
     fun 从真入口真玩完一局找一个不一样的() {
@@ -762,6 +773,86 @@ class CorePathEndToEndDeviceTest {
         assertEquals("回到首页就不该还留着结束卡", 0, count(PlayVoice.leaveLabel))
     }
 
+    // ---- 第十一例：从真入口真玩完一局「找同类」（第 164 轮加） ----
+
+    /**
+     * 找同类是这一层第一条**既不重复字、也不给牌背**的局，但它换了另一种难认：种子拿不到。
+     *
+     * `SameKind.deal` 抽哪三类由随机数说了算，而屏幕上**一次也不写类名**——头一句只写
+     * 「把「水果」都点出来，一共 4 个」。所以这一例不猜种子，改成**从屏幕上认类**：头一句出来
+     * 之后，拿 `KindWords.kinds` 里五个类名逐个去屏幕上做子串匹配，认中哪一个，那一个的四词
+     * 就是这一局要找的词。这样类名哪怕改了措辞，认类这一条会跟着一起变，不会悄悄失效。
+     *
+     * 认出来之后点的都是整串词（`KindWords` 里二十个词两两没有子串关系），所以上面几例通用的
+     * 「按字找格子」在这里照用；盘上十二个词互不相同，`tapCell(word, 0)` 对首点与重点都成立，
+     * 不需要像记一记那样绕开牌背。
+     *
+     * 这一例相对注入容器那条走法的增量是「点错」与「重复点」两句话都钉住：点一个不属于这一类的
+     * 词只回 `NOT_THIS_ONE`、一局不完、目标那几格不动；再点一次点过的格子只回一句「已经点过了」，
+     * 格子**不该**从盘上消失，一局也**不该**因此了掉。这两支写在 `SameKind.tap` 里，
+     * 注入容器那条都没钉过。
+     *
+     * `PICKED` 这一局从不下发（`SameKindRound.markOf` 刻意不用它，点过的格子只记在 `found` 里），
+     * 所以判据一律用「目标那几格还在不在屏幕上」，不看格子颜色。
+     *
+     * 这一局没有计时、也没有成绩（`SameKindRound` 里没有任何放时间或分数的字段），结束卡只说
+     * 这一类都点出来了，不许报用时、也不许冒催人字眼（AC-16.3 那一组口径）。
+     */
+    @Test
+    fun 从真入口真玩完一局找同类() {
+        走完引导("老李")
+
+        tap(HomeVoice.playAction)
+        compose.waitUntil(TIMEOUT_MILLIS) { count(PlayVoice.chooseTitle) > 0 }
+        tap(SameKind.game.name)
+        compose.waitUntil(TIMEOUT_MILLIS) { count(PlayVoice.startLabel) > 0 }
+        tap(PlayVoice.startLabel)
+
+        // 头一句把「找哪一类、一共几个」都写出来了。按类名逐个去屏幕上认，不猜种子。
+        compose.waitUntil(TIMEOUT_MILLIS) {
+            KindWords.kinds.any { countContaining("把「${it.label}」都点出来") > 0 }
+        }
+        val 目标 = KindWords.kinds.single { countContaining("把「${it.label}」都点出来") > 0 }
+        val 参考局面 = 找同类参考局面(目标.label)
+        val 要找的词 = 目标.words.take(SameKind.PER_KIND)
+
+        assertEquals("开局该把「找哪一类、一共几个」写成一句话", 1, count(PlayVoice.headline(参考局面)))
+        assertEquals("要找的那一类该都在盘上", SameKind.PER_KIND, 要找的词.count { count(it) > 0 })
+        assertEquals("盘上该正好三类各四个词", SameKind.KINDS_ON_BOARD * SameKind.PER_KIND, KindWords.all.count { count(it) > 0 })
+
+        // 点一个不属于这一类的：只回一句话，一局没完，目标那几格没受影响。
+        val 别的词 = KindWords.all.first { it !in 要找的词 && count(it) > 0 }
+        tapCell(别的词, 0)
+        assertEquals("点错了只说这一句", 1, count(PlayHint.NOT_THIS_ONE.text))
+        assertEquals("点错不该把这一局了掉", 0, count(PlayVoice.doneLine(参考局面, 0)))
+        assertEquals("点错了目标那几格不该受影响", SameKind.PER_KIND, 要找的词.count { count(it) > 0 })
+
+        // 点出第一个：上一句话清掉、一局仍没完；再点它一次只说「已经点过了」，仍不完、不消失。
+        tapCell(要找的词[0], 0)
+        assertEquals("点对了那句话就该清掉", 0, count(PlayHint.NOT_THIS_ONE.text))
+        assertEquals("点对一格不该就把这一局了掉", 0, count(PlayVoice.doneLine(参考局面, 0)))
+        tapCell(要找的词[0], 0)
+        assertEquals("再点一次点过的格子该只说这一句", 1, count(PlayHint.ALREADY_DONE.text))
+        assertEquals("再点一次不该把这一局了掉", 0, count(PlayVoice.doneLine(参考局面, 0)))
+        assertEquals("点过的格子不该从盘上消失", 1, count(要找的词[0]))
+
+        for (word in 要找的词.drop(1)) tapCell(word, 0)
+        compose.waitUntil(TIMEOUT_MILLIS) { count(PlayVoice.leaveLabel) > 0 }
+        assertEquals("结束卡该说这一类都点出来了", 1, count(PlayVoice.doneLine(参考局面, 0)))
+        assertEquals("结束卡该说这一局只留在屏幕上", 1, countContaining(PlayVoice.doneNote(参考局面)))
+        assertEquals("这一局根本不在计时，就不该报用时", 0, countContaining("这一局用了"))
+
+        for (word in 不催人的字眼) assertEquals("结束卡上出现了「$word」", 0, countContaining(word))
+        assertEquals(1, count(PlayVoice.leaveLabel))
+        assertEquals(0, count(PlayVoice.startLabel))
+        assertEquals("这一页不留任何能放成绩的东西", 0, scoreLikeTables())
+
+        tap(PlayVoice.leaveLabel)
+        compose.waitUntil(TIMEOUT_MILLIS) { count(HomeVoice.sectionPlay) > 0 }
+        assertEquals("点了退路之后该回到首页", 1, count(HomeVoice.talkAction))
+        assertEquals("回到首页就不该还留着结束卡", 0, count(PlayVoice.leaveLabel))
+    }
+
     // ---- 走法与读数 ----
 
     /** 引导第一页（它独有「它现在会做的」那一栏）。首页首帧还在读盘，所以必须等。 */
@@ -769,7 +860,7 @@ class CorePathEndToEndDeviceTest {
         compose.waitUntil(TIMEOUT_MILLIS) { count(OnboardVoice.doesSection) > 0 }
     }
 
-    /** 自己走完引导三页，停在首页上。十例都从"刚装好"起步，所以每例各走一遍。 */
+    /** 自己走完引导三页，停在首页上。十一例都从"刚装好"起步，所以每例各走一遍。 */
     private fun 走完引导(称呼: String) {
         等首屏出现()
         tapPinned(OnboardVoice.nextButton)
@@ -949,6 +1040,23 @@ class CorePathEndToEndDeviceTest {
     private val 记一记局面: MemoryRound = Memory.deal(Random(1))
 
     private val 记一记头一句 get() = PlayVoice.headline(记一记局面)
+
+    /**
+     * 找同类（第 164 轮加）。
+     *
+     * 这一例**不猜种子**，所以不做 `SameKind.deal(Random(1))`：要认的局面是从屏幕上读出来的
+     * （头一句里的类名）。这里只按 `PlayVoice` 取字的规矩把那副局面**补出来**——`headline`
+     * 与 `doneLine` 只按 `is SameKindRound` 取字，看的是 `kindLabel` 与 `targets.size`，
+     * 与盘面摆成什么样无关，所以 `cells` 留空、`targets` 让出四格就够用。
+     *
+     * 目标类一共几个由 `SameKind.PER_KIND` 说了算，不写死 4：这个数改了，这条断言跟着改。
+     */
+    private fun 找同类参考局面(类名: String): SameKindRound = SameKindRound(
+        gameId = SameKind.ID,
+        cells = emptyList(),
+        kindLabel = 类名,
+        targets = (0 until SameKind.PER_KIND).toSet(),
+    )
 
     /** 结束卡上不许出现的催人字眼。与 `PlayScreenTest` 那份同源，但两个类取不到彼此。 */
     private val 不催人的字眼 =
