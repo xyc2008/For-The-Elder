@@ -24,6 +24,8 @@ import com.fortheelder.domain.play.OrderRound
 import com.fortheelder.domain.play.PlayHint
 import com.fortheelder.domain.play.ReverseGrid
 import com.fortheelder.domain.play.SchulteGrid
+import com.fortheelder.domain.play.SubtractRound
+import com.fortheelder.domain.play.SubtractSeven
 import com.fortheelder.ui.common.CommonVoice
 import com.fortheelder.ui.home.HomeVoice
 import com.fortheelder.ui.onboard.OnboardVoice
@@ -68,10 +70,10 @@ import org.junit.runners.model.Statement
  * 这是真实残余，写在这里而不是假装没有。R28/R29 那条「屏幕级用例不许动真数据」的口径仍然成立，
  * 本类是有理由的例外——它要证的东西只有真入口能给。
  *
- * ## 八例都从"刚装好"起步
+ * ## 九例都从"刚装好"起步
  *
  * 外层规则 `真存储从零起步` 在 Activity 起来**之前**抹一次真存储，并核 `onboardingDone == false`；
- * 用例跑完再抹一次并核干净。所以八例互不依赖、也不依赖执行顺序。
+ * 用例跑完再抹一次并核干净。所以九例互不依赖、也不依赖执行顺序。
  * 摆起点只能放在**外层规则**里，不能放 `@Before`：JUnit 的规则 `before` 跑在 `@Before` 之前，
  * 而 `createAndroidComposeRule` 在它自己的 `before` 里就把 Activity 拉起来了——
  * 放进 `@Before` 就变成"先起界面、再擦数据"，界面还停在旧状态上。
@@ -266,18 +268,23 @@ class CorePathEndToEndDeviceTest {
      * `SIDE * SIDE - 2` 个词各只出现一次，也能逐个钉住。真正的边界因此收窄成两句：
      * `faceOf` 不给真字的局（记一记的牌背）、靠先后认的局（舒尔特、倒着点、单双数）。
      *
-     * ## 这一个类到这一轮为止只覆盖了八个游戏里的五个
+     * ## 这一个类到这一轮为止只覆盖了八个游戏里的六个
      *
-     * 本类的四、五、六、七、八例依次真玩了「找一个不一样的」「单双数」「倒着点」「找出一样的」
-     * 「舒尔特方格」；另外三个游戏到这一轮为止仍然只有**注入容器下**的证据（`PlayScreenTest`）。
+     * 本类的四、五、六、七、八、九例依次真玩了「找一个不一样的」「单双数」「倒着点」「找出一样的」
+     * 「舒尔特方格」「算一算」；另外两个游戏到这一轮为止仍然只有**注入容器下**的证据（`PlayScreenTest`）。
      * 这几条不假装把那个缺口一次补上：每从真入口真玩通一个，缺口就少一个。
      *
      * 第 161 轮的第八例补的是舒尔特方格：它与「单双数」「倒着点」共用同一个 `OrderRound` 实现，
      * 差别只在 `order` 的来源（这一局恒是 1 到 25 的升序），所以它顺带证明「按字找格子」这条判据
      * 对同一个实现下的第三份次序也成立。
      *
+     * 第 162 轮的第九例补的是算一算：它是这一层第一份**格子里写数字**的局，也是第一份
+     * **结构上就没有计时**（`SubtractRound` 没有任何时间字段）却要真点完五道题的局。
+     * 它的提示只剩一条：点错只给「不是这个」，`NOT_YET` 与 `ALREADY_DONE` 两句话在本局里
+     * 根本不会出现——这两条也写成断言，不是注释。
+     *
      * `docs/03`、`docs/06`、`docs/07` 与 `records` 里第 158 / 159 轮写下的「三个」「另外五个游戏」
-     * 是历史快照，按 ADR-070「历史快照不回改」留在原处，这段以第 161 轮为准。
+     * 是历史快照，按 ADR-070「历史快照不回改」留在原处，这一段的覆盖数与本句以第 162 轮为准。
      */
     @Test
     fun 从真入口真玩完一局找一个不一样的() {
@@ -567,6 +574,82 @@ class CorePathEndToEndDeviceTest {
         assertEquals("回到首页就不该还留着结束卡", 0, count(PlayVoice.leaveLabel))
     }
 
+    // ---- 第九例：从真入口真玩完一局「算一算」（第 162 轮加） ----
+
+    /**
+     * 算一算的规则形状与上面几例都不同：盘面上三格是数，题面也是数（「100 减 7 是多少？」），
+     * 正确答案是题目自己算出来的（`current - deduction`），不是从一张字表里挑一个。
+     *
+     * 认格子的办法也跟着变：这一局三个数每次都是随机抽出来的（真入口那一局用的是
+     * `Random.Default`），所以照抄某一次 `deal` 的 `choices` 会认错格子。这里用的是
+     * 「所有可能出现在盘上的数」那张候选表（见 `算一算可能出现的数`），拿去屏幕上挨个数
+     * 出现几次——真摆出来的正好三个，再按题面自己给的答案去点。
+     *
+     * 这一步是这一层一个真教训换来的：第 162 轮第一次跑时就是照抄了种子那一局的 `choices`，
+     * 屏幕上报「盘面上「94」该只有一格 expected:<1> but was:<0>`——种子那一局抽到的两个
+     * 偏移跟真入口那一局抽到的不是同一对。
+     *
+     * 这一局还是这一层第一份**结构上就没有计时**的局：`SubtractRound` 里没有任何放时间的字段，
+     * 所以结束卡只说算出几道，不许报用时（AC-16.3：结束时**不报用时**、也不给「再来一局」）。
+     * 顺带钉住另一件结构上的事：本局只有「不是这个」一种提示，`NOT_YET` 与 `ALREADY_DONE`
+     * 那两句话在这里根本不会出现——两条都写成断言。
+     */
+    @Test
+    fun 从真入口真玩完一局算一算() {
+        走完引导("老赵")
+
+        tap(HomeVoice.playAction)
+        compose.waitUntil(TIMEOUT_MILLIS) { count(PlayVoice.chooseTitle) > 0 }
+        tap(SubtractSeven.game.name)
+        compose.waitUntil(TIMEOUT_MILLIS) { count(PlayVoice.startLabel) > 0 }
+        tap(PlayVoice.startLabel)
+
+        // 开局头一句就是第一道算式。
+        compose.waitUntil(TIMEOUT_MILLIS) { count(算一算头一句) > 0 }
+        assertEquals("开局该问这一道减法", 1, count(算一算头一句))
+
+        val 第一题 = 算一算局面.questions[0]
+        val 第一题答案 = 第一题.current - 算一算局面.deduction
+
+        // 盘面上那三个数按屏幕真实存在的认：候选表里数出来正好三个，其中一个必须是答案。
+        val 盘面上的数 = 算一算可能出现的数.filter { count(it.toString()) == 1 }
+        assertEquals("盘面上该正好三个数", 3, 盘面上的数.size)
+        assertTrue("答案该摆在盘面上", 盘面上的数.contains(第一题答案))
+
+        // 先点一个不是答案的：只回一句话，题面不动，一局没完。
+        val 错的那个 = 盘面上的数.first { it != 第一题答案 }
+        tapCell(错的那个.toString(), 0)
+        assertEquals("点错了只说这一句", 1, count(PlayHint.NOT_THIS_ONE.text))
+        assertEquals("点错不该把这一局了掉", 0, countContaining("道都算好了"))
+        assertEquals("点错不该换下一道", 1, count(算一算头一句))
+        assertEquals("这一局没有「还在后面，不急」这种话", 0, count(PlayHint.NOT_YET.text))
+        assertEquals("这一局没有「这个已经点过了」这种话", 0, count(PlayHint.ALREADY_DONE.text))
+
+        // 点对的：那句话清掉，并且直接问下一道。
+        tapCell(第一题答案.toString(), 0)
+        assertEquals("点对了那句话就该清掉", 0, count(PlayHint.NOT_THIS_ONE.text))
+        assertEquals("点对之后该问下一道", 1, count(算一算第二句))
+
+        // 剩下的四道按题目自己给的答案挨着点完，然后该出结束卡。
+        for (q in 算一算局面.questions.drop(1)) tapCell((q.current - 算一算局面.deduction).toString(), 0)
+        compose.waitUntil(TIMEOUT_MILLIS) { count(PlayVoice.leaveLabel) > 0 }
+
+        assertEquals("结束卡该说刚才真算出几道", 1, count(算一算结束语))
+        assertEquals("结束卡该说这一局只留在屏幕上", 1, countContaining(PlayVoice.doneNote(算一算局面)))
+        // 这一局结构上就没有计时，结束卡不许报用时（与第四、七例同一个口径）。
+        assertEquals("这一局根本不在计时，就不该报用时", 0, countContaining("这一局用了"))
+
+        for (word in 不催人的字眼) assertEquals("结束卡上出现了「$word」", 0, countContaining(word))
+        assertEquals(1, count(PlayVoice.leaveLabel))
+        assertEquals(0, count(PlayVoice.startLabel))
+        assertEquals("这一页不留任何能放成绩的东西", 0, scoreLikeTables())
+
+        tap(PlayVoice.leaveLabel)
+        compose.waitUntil(TIMEOUT_MILLIS) { count(HomeVoice.sectionPlay) > 0 }
+        assertEquals("点了退路之后该回到首页", 1, count(HomeVoice.talkAction))
+        assertEquals("回到首页就不该还留着结束卡", 0, count(PlayVoice.leaveLabel))
+    }
+
     // ---- 走法与读数 ----
 
     /** 引导第一页（它独有「它现在会做的」那一栏）。首页首帧还在读盘，所以必须等。 */
@@ -574,7 +657,7 @@ class CorePathEndToEndDeviceTest {
         compose.waitUntil(TIMEOUT_MILLIS) { count(OnboardVoice.doesSection) > 0 }
     }
 
-    /** 自己走完引导三页，停在首页上。八例都从"刚装好"起步，所以每例各走一遍。 */
+    /** 自己走完引导三页，停在首页上。九例都从"刚装好"起步，所以每例各走一遍。 */
     private fun 走完引导(称呼: String) {
         等首屏出现()
         tapPinned(OnboardVoice.nextButton)
@@ -708,6 +791,29 @@ class CorePathEndToEndDeviceTest {
     private val 舒尔特第二句 get() = PlayVoice.headline(舒尔特局面.copy(step = 1))
     private val 舒尔特结束语 get() = PlayVoice.doneLine(舒尔特局面, 0)
     private val 舒尔特结束语前半 get() = 舒尔特结束语.substringBefore("这一局用了")
+
+    /**
+     * 算一算（第 162 轮加）。
+     *
+     * 它与上面几份取字的路子相同（`PlayVoice.headline` / `doneLine` 只按 `is SubtractRound` 取字），
+     * 但**不能**像顺序点的局那样拼「结束语前半」：这一局的 `doneLine` 里根本没有「这一局用了」，
+     * `substringBefore` 会原样返回整句，那样的断言等于没断。用时那一条按「不许出现」来断。
+     */
+    private val 算一算局面: SubtractRound = SubtractSeven.deal(Random(1))
+    private val 算一算头一句 get() = PlayVoice.headline(算一算局面)
+    private val 算一算第二句 get() = PlayVoice.headline(算一算局面.copy(step = 1))
+    private val 算一算结束语 get() = PlayVoice.doneLine(算一算局面, 0)
+
+    /**
+     * 算一算盘面上**可能**出现的每一个数（第 162 轮加）。
+     *
+     * 三个选项不是定死的：每道题都从偏移表里随机抽两个干扰项，再连同答案一起打乱，
+     * 所以「种子里的那一局」与「真入口那一局」摆出来的三个数不一定一样。把多个种子
+     * 摊开取并集，就得到一张与种子无关的候选表——测试拿它去屏幕上认数，既不猜数字，
+     * 也不把偏移表抄进测试（偏移表改了，这张表和断言会一起跟着变）。
+     */
+    private val 算一算可能出现的数: Set<Int> =
+        (1..40).flatMap { SubtractSeven.deal(Random(it)).questions }.flatMap { it.choices }.toSet()
 
     /** 结束卡上不许出现的催人字眼。与 `PlayScreenTest` 那份同源，但两个类取不到彼此。 */
     private val 不催人的字眼 =

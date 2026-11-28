@@ -442,12 +442,16 @@ class DocRevisionTableGuardTest {
          * 第 161 轮把 [knownRowCount] 从 103 抬到 104、[knownNewestVersion] 从 `1.102` 抬到 `1.103`：
          * 这一轮往 `docs/07` 修订表尾追加了 1.103 那一行，记的是「把舒尔特方格补进设备级真入口、
          * 缺口由四个缩回三个」（本批第 161 ~ 170 轮的第 1 笔写入，末句写「只 commit 不 push；
+         * 本批十笔在第 170 轮末一并 push」）。
+         * 第 162 轮把 [knownRowCount] 从 104 抬到 105、[knownNewestVersion] 从 `1.103` 抬到 `1.104`：
+         * 这一轮往 `docs/07` 修订表尾追加了 1.104 那一行，记的是「把算一算补进设备级真入口、
+         * 缺口由三个缩到两个」（本批第 161 ~ 170 轮的第 2 笔写入，末句写「只 commit 不 push；
          * 本批十笔在第 170 轮末一并 push」）。两个下限
          * （`revisionRowFloor` / `labeledRowFloor`）与首行版本、首尾日期一律不动 —— 下限只写在落盘之前。
          */
-        const val knownRowCount = 104
+        const val knownRowCount = 105
         const val knownFirstVersion = "1.0"
-        const val knownNewestVersion = "1.103"
+        const val knownNewestVersion = "1.104"
         const val knownFirstDate = "2026-11-21"
         const val knownNewestDate = "2026-11-29"
         val knownExemptVersions = setOf("1.40")
