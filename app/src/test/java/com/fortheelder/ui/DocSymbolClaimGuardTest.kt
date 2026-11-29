@@ -212,7 +212,7 @@ class DocSymbolClaimGuardTest {
         ),
         SymbolClaim(
             doc = "docs/01-需求规格说明书.md",
-            quote = "`SchulteGrid.game`、`FindPair.game`、`SubtractSeven.game`、`Memory.game`、`SameKind.game`、`OddOne.game` 与 `ReverseGrid.game`",
+            quote = "`SchulteGrid.game`、`FindPair.game`、`SubtractSeven.game`、`Memory.game`、`SameKind.game`、`OddOne.game`、`ReverseGrid.game` 与 `OddEvenGrid.game`",
             source = "$main/domain/play/PlayCatalog.kt",
             mustContain = listOf(
                 "SchulteGrid.game",
@@ -222,8 +222,9 @@ class DocSymbolClaimGuardTest {
                 "SameKind.game",
                 "OddOne.game",
                 "ReverseGrid.game",
+                "OddEvenGrid.game",
             ),
-            note = "AC-11.4：注册表 7 条各自的符号都得在",
+            note = "AC-11.4：注册表 8 条各自的符号都得在（第 166 轮把第 158 轮加的 `OddEvenGrid.game` 补全）",
         ),
         SymbolClaim(
             doc = "docs/01-需求规格说明书.md",

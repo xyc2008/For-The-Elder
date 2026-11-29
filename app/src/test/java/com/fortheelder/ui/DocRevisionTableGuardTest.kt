@@ -458,12 +458,17 @@ class DocRevisionTableGuardTest {
          * 第 165 轮把 [knownRowCount] 从 107 抬到 108、[knownNewestVersion] 从 `1.106` 抬到 `1.107`：
          * 这一轮往 `docs/07` 修订表尾追加了 1.107 那一行，记的是「把人话里的「两个」从三处手写
          * 收成一处，改由那一个常量译出来」（本批第 161 ~ 170 轮的第 5 笔写入，末句写「只 commit
-         * 不 push；本批十笔在第 170 轮末一并 push」）。两个下限
+         * 不 push；本批十笔在第 170 轮末一并 push」）。
+         * 第 166 轮把 [knownRowCount] 从 108 抬到 109、[knownNewestVersion] 从 `1.107` 抬到 `1.108`：
+         * 这一轮往 `docs/07` 修订表尾追加了 1.108 那一行，记的是「把六处条目数从「7 条」改成
+         * 「8 条」、把 `PlayVoice.kt` 的八处 `:79` 与一处 `:53` 对齐到 `:82` 与 `:56`，
+         * 同时把 `DocCurrentReadingGuardTest` 的登记表摘掉一份文档」（本批第 161 ~ 170 轮的
+         * 第 6 笔写入，末句写「只 commit 不 push；本批十笔在第 170 轮末一并 push」）。两个下限
          * （`revisionRowFloor` / `labeledRowFloor`）与首行版本、首尾日期一律不动 —— 下限只写在落盘之前。
          */
-        const val knownRowCount = 108
+        const val knownRowCount = 109
         const val knownFirstVersion = "1.0"
-        const val knownNewestVersion = "1.107"
+        const val knownNewestVersion = "1.108"
         const val knownFirstDate = "2026-11-21"
         const val knownNewestDate = "2026-11-29"
         val knownExemptVersions = setOf("1.40")

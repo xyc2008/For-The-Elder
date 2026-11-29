@@ -866,19 +866,21 @@ class DocLineRefGuardTest {
         ),
         LineRef(
             doc = requirements,
-            quote = "PlayVoice.kt:79",
+            quote = "PlayVoice.kt:82",
             source = "ui/play/PlayVoice.kt",
-            anchorLine = 79,
-            anchor = "一局多久由用户说了算",
-            note = "§4.11 AC-11.3：「一局多久由用户说了算」那句，第 104 轮纳入兜底",
+            anchorLine = 82,
+            anchor = "fun promise(game: PlayGame): String =",
+            note = "§4.11 AC-11.3：`PlayVoice.promise` 这个函数本身，第 104 轮纳入兜底；" +
+                "第 166 轮重申——文件长高之后它落在第 82 行，文档里那 6 处引用也一并改到 82",
         ),
         LineRef(
             doc = requirements,
-            quote = "PlayVoice.kt:53",
+            quote = "PlayVoice.kt:56",
             source = "ui/play/PlayVoice.kt",
-            anchorLine = 53,
-            anchor = "见 [PlayViewModel.chooseAgain]",
-            note = "§4.11 AC-11.3：再来一局指向 ViewModel 的说明，第 104 轮纳入兜底",
+            anchorLine = 56,
+            anchor = "const val switchLabel = \"换一个游戏\"",
+            note = "§4.11 AC-11.3：规则页那条「换一个游戏」的按钮文案常量，第 104 轮纳入兜底；" +
+                "第 166 轮重申——它落在第 56 行，文档里那一处引用也一并改到 56",
         ),
         LineRef(
             doc = requirements,

@@ -493,7 +493,7 @@ class DocCurrentReadingGuardTest {
             assertTrue(
                 "$host 当轮面那一节（第 $newestRound 轮）里落在登记表上的相等读数 ${cur.size} 处、" +
                     "上一轮面那一节（第 ${newestRound - 1} 轮）里 ${old.size} 处 —— 两节各应 $demotedPairRows 行" +
-                    "（那张引别份文档的九行表）。当轮面那节现是：" +
+                    "（那张引别份文档的跨文档表，落在登记表上的行数随每轮摘表而变）。当轮面那节现是：" +
                     cur.joinToString("；") { "第 ${it.hit.line} 行「${it.hit.alias}」${it.hit.value}" } +
                     "。上一轮面那节现是：" +
                     old.joinToString("；") { "第 ${it.hit.line} 行「${it.hit.alias}」${it.hit.value}" },
@@ -516,7 +516,8 @@ class DocCurrentReadingGuardTest {
         assertTrue(
             "上一轮那两节（第 ${newestRound - 1} 轮）里落在登记表上的相等读数共 ${previousRows.size} 处，" +
                 "必须**全部**判为历史段（HISTORICAL）—— 它们正是每轮 [frozenEqualsCap] 涨的那一笔：本轮新添的" +
-                "两行轮次标题把上一轮那两节由当轮面降格为历史段，两节里的九行表当场撞成「等于现值」。判成" +
+                "两行轮次标题把上一轮那两节由当轮面降格为历史段，两节里那张跨文档表上的行当场撞成「等于现值」。" +
+                "判成" +
                 "别的档的有 " +
                 previousRows.filter { it.zone != Zone.HISTORICAL }
                     .joinToString("；") { "${it.hit.host}:${it.hit.line} 判为 ${it.zone}" },
@@ -524,8 +525,9 @@ class DocCurrentReadingGuardTest {
         )
         assertTrue(
             "当轮那两节 ${currentRows.size} 处与上一轮那两节 ${previousRows.size} 处必须**等量** —— 同一批" +
-                "「别名 + 现值 + 字节」文本只是换了分区，写得下九行就九行；不等说明有一节的九行表写漏了或" +
-                "多写了，那 [frozenEqualsCap] 的下一次涨落就不再是可预告的 $demotedPairRows × ${hosts.size} 处。",
+                "「别名 + 现值 + 字节」文本只是换了分区，写得下几行就几行；不等说明有一节的表写漏了或" +
+                "多写了，那 [frozenEqualsCap] 的下一次涨落就不再是每轮按 $demotedPairRows × ${hosts.size} 处" +
+                "预告得来的了。",
             currentRows.size == previousRows.size,
         )
     }
@@ -604,12 +606,18 @@ class DocCurrentReadingGuardTest {
          * 常量译出），这一回**不补格、改摘表**：`docs/09` 从 [frozenTargets] 里去掉，它那批历史读数
          * 重新与现值相较、不再享受本条豁免；登记表由九项缩到八项。
          *
+         * 第 166 轮 `docs/01` 由 305739 长到 306070（六处「七条」改「八条」，另七处 `PlayVoice.kt`
+         * 行号引用跟着代码改到 82 与 56），与上一轮的 `docs/09` 是同一种处理：**不补格、改摘表**。
+         * `docs/01` 从本表去掉，它那批历史读数重新与现值相较、不再享受本条豁免；登记表由八项缩到七项。
+         * 摘表而非补格，是因为补格会让本轮新落的 §166 那一节里 `docs/01` 那行（306070）与钉住值相等而
+         * 进 [frozenEquals] 计数，而它上一轮那一节里的旧值 305739 已经不等了，两节行数当场一比一落空；
+         * 摘掉之后两节都只剩七行（那一行不再受本表豁免），[demotedPairRows] 也随之由 8 降到 7。
+         *
          * 键必须与 [managedDocs] 的文件名字符串**逐字相同**。
          */
         val frozenTargets: Map<String, Long> = mapOf(
             FACADE_DOC to 8520L,
             "docs/00-项目章程与需求计划书.md" to 13788L,
-            "docs/01-需求规格说明书.md" to 305739L,
             "docs/02-概要设计说明书.md" to 48616L,
             "docs/04-数据库设计说明书.md" to 39359L,
             "docs/05-接口设计说明书.md" to 61797L,
@@ -800,11 +808,19 @@ class DocCurrentReadingGuardTest {
          * ＝ +2 —— 与近八轮那种「一节一张表、十八处」的来路**不同形**，本轮只照实记读数，
          * 差额未逐处重探、成因不编（当轮新写的两节各八行，其中落在当轮面上的那些不进这个数）。
          * 报红实跑报文逐字为「上限 0，现 350 处」。
+         *
+         * 第 166 轮本表缩了一项（`docs/01` 长大一格被摘表，见上文登记表那段），真数由 350 **降到 348**，
+         * ＝ −2 —— 与上一轮那种「一节一张表、十八处」的来路同形地**不同数**，本轮只照实记读数，
+         * 差额未逐处重探、成因不编（当轮新写的两节各七行，其中落在当轮面上的那些不进这个数）。
+         * 报红实跑报文逐字为「上限 0，现 348 处」。
          */
-        const val frozenEqualsCap = 350
+        const val frozenEqualsCap = 348
 
-        /** 每一节里那张跨文档九行表的行数（第 156 轮起由 [frozenCountRiseComesFromTheDemotedPair] 钉住）。 */
-        const val demotedPairRows = 8
+        /**
+         * 每一节里那张跨文档表的行数（第 156 轮起由 [frozenCountRiseComesFromTheDemotedPair] 钉住；
+         * 第 165 轮摘掉 `docs/09`、第 166 轮摘掉 `docs/01`，各降一行，由 9 降到 8、再由 8 降到 7）。
+         */
+        const val demotedPairRows = 7
 
         const val managedFileFloor = 16
         const val roundDocFloor = 5

@@ -6327,3 +6327,29 @@
 **落盘。** 本轮一次落：产品码 `OddOne.kt` 与 `PlayVoice.kt`、测试 `OddOneTest.kt`；`docs/03-详细设计说明书.md` §8.126；`docs/06-测试计划与用例.md` §3.141；`docs/07-风险管理计划.md` 修订行 **1.107**；`records/01-迭代记录.md` 第一百六十五轮、`records/04-质量与验证记录.md` 第一百六十七节；门面文档两条轮次数字滚到第 165 轮；`DocRevisionTableGuardTest` 的 `knownRowCount` 107→108、`knownNewestVersion` 1.106→1.107；`DocCurrentReadingGuardTest` 把用户手册那一行从冻结表摘掉、判据里两份宿主的两节行数由九降到八、`frozenEqualsCap` 按本轮实测回填；换代账本添第 160 代。其余守卫常量按本轮实测核对不动。
 
 **本批（第 161 ~ 170 轮）第 5 笔，只 commit 不 push。**
+
+## 第 166 轮（2026-11-29）
+
+**主题：把「7 条」这句陈旧的现值话术从需求规格说明书里彻底换掉，顺手把整份文档里所有陈旧的 PlayVoice.kt 行号一一对齐到磁盘真值；本轮产品码零改动。**
+
+**来由**：第 165 轮结账时自认挂了两笔——一笔是 `docs/01-需求规格说明书.md` 里六处验收条目还写着「实测条目数 = 7 条」，而 `PlayCatalog.games` 早在第 158 轮就已由 7 条增到 8 条；另一笔是同一份文档里引用 `PlayVoice.kt` 的行号全都偏移了，`PlayVoice.kt:53` 实际是 `:56`、全文八处 `PlayVoice.kt:79` 实际是 `:82`。这两笔都是「文档写着一个能在磁盘上被证伪的数」，属于守卫该盯的那一类，所以这一轮先把它们销掉。
+
+**改成了什么**：`docs/01` 六处「7 条」逐处改成「8 条」（AC-11.4 / 16.4 / 17.4 / 18.4 / 19.4 / 20.4），并给 AC-11.4 补上 `OddEvenGrid.game` 这个符号与「第 158 轮由 7 条增到 8 条」这句来龙去脉；AC-11.3 里的 `PlayVoice.kt:53` 改成 `PlayVoice.kt:56`；全文六处 `PlayVoice.kt:79` 一并改成 `PlayVoice.kt:82`。改完实测：「7 条」四处、「8 条」十四处（四处「7 条」都在本轮补写的来历句里，如「第 148 轮由 6 条增到 7 条」）、`OddEvenGrid.game` 4 处、`:53` 0 处、`:56` 1 处、`:79` 0 处、`:82` 8 处。文档字节数由三十万五千七百三十九增到三十万六千零七十，行数六百四十六行，md5 `da529a0dcc33645f62b89a1e7790b615`。
+
+**先取证后改判据**：按本仓顺序，先把 `docs/01` 改到与磁盘一致，再动三份守卫测试。`DocLineRefGuardTest.kt` 新增 `PlayVoice.kt:82` 与 `PlayVoice.kt:56` 两条 LineRef 登记；`DocSymbolClaimGuardTest.kt` 把 AC-11.4 的八个符号逐个 quote 并加 mustContain；`DocCurrentReadingGuardTest.kt` 改四处——`frozenTargets` 由八项摘到七项（`docs/01` 退出登记表）、`frozenEqualsCap` 由 350 降到 348、`demotedPairRows` 由 8 降到 7、KDoc 相应段落逐句改口。另外 `DocRevisionTableGuardTest.kt` 的 `knownRowCount` 由 108 抬到 109、`knownNewestVersion` 由 `1.107` 抬到 `1.108`。
+
+**反向变异**：改判据之前先反向验了一次守卫确实会红——把 `docs/01` 第 334 行的真名 `OddEvenGrid.game` 末尾多写一个 `s`、改写成源码里没有的 `OddEvenGrid.games`，定向跑（`build/r166-mut.log`）退出码 1，「6 tests completed, 1 failed」，红的正是 `DocSymbolClaimGuardTest.everyRegisteredSymbolClaimIsQuotedInItsDocument`，报文说注册表里的符号 `OddEvenGrid.game` 没有逐字出现在需求规格说明书里。确认守卫是真的在盯这一处之后才回退，回退后复核三十万六千零七十字节 / 六百四十六行 / md5 `da529a0dcc33645f62b89a1e7790b615`。
+
+**首跑即全绿**：这一轮改动全落在测试与文档，产品码一行未动，落盘之后跑一次全量单元测试即应全绿——七百九十九例，零失败，与第 165 轮同数。
+
+**跑给你看的读数**：设备级这一轮不重跑（产品码零改动），照第 165 轮复述：APK 一千一百二十一万二千四百零九字节、md5 `ec7f18a4b34afc309877c98e092f717f`；设备级一百九十五例、time 161.586；层零四十三类三百五十六例；层一七十七个 XML、七百九十九例。**这些话是复述，不是本轮的实测。**
+
+**改动的面**：`docs/01-需求规格说明书.md`（六处条目数 + 一处行号 + 八处行号）；三份守卫测试加一份修订表守卫；`records/` 与 `docs/03`、`docs/06`、`docs/07` 四份过程文档。产品码零改动。
+
+**结掉的账**：第 165 轮自认的挂账第①笔（「7 条」陈旧现值，六处）与第②笔（`PlayVoice.kt:53` 实为 `:56`）在这一轮一并销掉。第 165 轮其余八笔一笔未销，照旧挂着。
+
+**新挂的一笔**：`docs/01` 的 AC-11.4 同一条目之内还写着「**实测**：条目数 = **7**（第 148 轮）」这句历史快照，按本仓规矩历史段的读数有意不回改，所以留着不改——它现在与同条目的「8 条」并存，读起来会有一点新旧并置的味道，这是有意的，不是漏改。另有一笔：`frozenTargets` 的 KDoc 开头仍写着「九份文档（含门面）」这句陈旧陈述，本轮没有顺手改，挂着。
+
+**落盘**：本节的读数与结论同步写进 `records/01-迭代记录.md` 第一百六十六轮、`records/04-质量与验证记录.md` 第一百六十八节、`docs/03-详细设计说明书.md` §8.127、`docs/06-测试计划与用例.md` §3.142、`docs/07-风险管理计划.md` 第 1.108 行。
+
+**本批（第 161 ~ 170 轮）第 6 笔，只 commit 不 push。**
