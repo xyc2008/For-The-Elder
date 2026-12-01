@@ -469,14 +469,20 @@ class DocRevisionTableGuardTest {
          * 里那句「九份文档」的陈旧话术从源码收成七份、并为「源码散文里的数目字」与「登记表实际项数」
          * 这层映射补上第九条判据 `registeredCountIsQuotedAsSeven`，顺带把 `docs/03` 缺的那一级
          * 轮次标题补齐」（本批第 161 ~ 170 轮的第 7 笔写入，末句写「只 commit 不 push；
-         * 本批十笔在第 170 轮末一并 push」）。两个下限
+         * 本批十笔在第 170 轮末一并 push」）。
+         * 第 168 轮把 [knownRowCount] 从 110 抬到 111、[knownNewestVersion] 从 `1.109` 抬到 `1.110`：
+         * 这一轮往 `docs/07` 修订表尾追加了 1.110 那一行，记的是「真跑一遍
+         * `run.sh --emulator --reinstall --shot`，把 `build/run-shot.png` 由「盘上无产物」重生成成
+         * 303208 字节 / 1080x2400，并新登记第 22 份分支证据 `2026-12-01-r168-shot.log`，
+         * 靠产物落位把两条原本对「无产物」放行的截图判据拉回实判」（本批第 161 ~ 170 轮的
+         * 第 8 笔写入，末句写「只 commit 不 push；本批十笔在第 170 轮末一并 push」）。两个下限
          * （`revisionRowFloor` / `labeledRowFloor`）与首行版本、首尾日期一律不动 —— 下限只写在落盘之前。
          */
-        const val knownRowCount = 110
+        const val knownRowCount = 111
         const val knownFirstVersion = "1.0"
-        const val knownNewestVersion = "1.109"
+        const val knownNewestVersion = "1.110"
         const val knownFirstDate = "2026-11-21"
-        const val knownNewestDate = "2026-11-29"
+        const val knownNewestDate = "2026-12-01"
         val knownExemptVersions = setOf("1.40")
 
         /** 报红时最多列几处不合，免得一条消息里塞进六十几行。 */

@@ -202,12 +202,13 @@ class RunScriptBranchEvidenceGuardTest {
     private val attributesRule = "records/branch-evidence/** -text"
 
     /**
-     * 二十一份证据的登记读数（冻结值：前四份来自第 118 轮、第五份来自第 130 轮、第六份来自第 131 轮真跑、
+     * 二十二份证据的登记读数（冻结值：前四份来自第 118 轮、第五份来自第 130 轮、第六份来自第 131 轮真跑、
      * 第七份来自第 132 轮真跑、第八份来自第 133 轮真跑、第九份来自第 134 轮真跑、
      * 第十份与第十一份来自第 135 轮真跑、第十二份与第十三份来自第 136 轮真跑、
      * 第十四份来自第 137 轮真跑、第十五份来自第 141 轮真跑、
      * 第十六份至第十九份来自第 155 轮真跑、
-     * 第二十份至第二十一份来自第 157 轮真跑（`--log ""` / `--avd ""` 空值档）。
+     * 第二十份至第二十一份来自第 157 轮真跑（`--log ""` / `--avd ""` 空值档）、
+     * 第二十二份来自第 168 轮真跑（`--emulator --reinstall --shot` 整跑，重生成 `build/run-shot.png`）。
      *
      * 改动这张表之前先读类注释第四节：这些是**那一次**运行的真实输出，不是可重跑样本。
      */
@@ -531,6 +532,24 @@ class RunScriptBranchEvidenceGuardTest {
             ),
             mustNotHave = listOf("构建 :app:assembleDebug", "已在 emulator-5554 上跑起来", "跟随 logcat（Ctrl-C 退出）", "没有已连接设备"),
         ),
+        "2026-12-01-r168-shot.log" to BranchLog(
+            bytes = 4615,
+            lines = 89,
+            md5 = "05dd18c654c264e6af029bebddaa54d0",
+            verdictCount = 20,
+            exitCode = "0",
+            mustHave = listOf(
+                "默认臂 AVD_NAME=\"\${AVD:-Elder_API35}\"",
+                "开模拟器 Elder_API35（日志",
+                "设备 emulator-5554",
+                "先卸载 com.fortheelder.debug",
+                "冷启动 AVD Elder_API35",
+                "构建 :app:assembleDebug",
+                "非默认 AVD 名 TripWear_API35 本轮**未**被用到",
+                "设备属性 ro.boot.qemu.avd_name Elder_API35",
+            ),
+            mustNotHave = listOf("开模拟器 TripWear_API35（日志", "跟随 logcat（Ctrl-C 退出）", "没有已连接设备"),
+        ),
     )
 
     /** 一条分支的证据里该有什么、不该有什么。 */
@@ -604,11 +623,11 @@ class RunScriptBranchEvidenceGuardTest {
         ),
     )
 
-    /** 目录里已登记证据份数下限（现值 21）。 */
-    private val branchLogFloor = 21
+    /** 目录里已登记证据份数下限（现值 22）。 */
+    private val branchLogFloor = 22
 
-    /** 判据 3 三类痕迹（须有 + 不许有）的总条数下限（实测 121 条，取值 111）。 */
-    private val traceNeedleFloor = 111
+    /** 判据 3 三类痕迹（须有 + 不许有）的总条数下限（实测 177 条，取值 160）。 */
+    private val traceNeedleFloor = 160
 
     /** `--logcat` 证据里 brief 格式日志行数下限（实测 582 行，取值 100）。 */
     private val briefLineFloor = 100
@@ -622,7 +641,7 @@ class RunScriptBranchEvidenceGuardTest {
     /** adb brief 格式的形状：`<优先级单字母>/<TAG>(<PID>): <msg>`。**没有**日期前缀。 */
     private val briefLine = Regex("""^[VDIWEF]/""")
 
-    /** 第 1 条：十九份证据逐字节对账 + 目录双向。 */
+    /** 第 1 条：二十二份证据逐字节对账 + 目录双向。 */
     @Test
     fun everyBranchLogMatchesDisk() {
         assertTrue("$evidenceDir 不是目录（分支证据整片没了？）", evidenceDir.isDirectory)

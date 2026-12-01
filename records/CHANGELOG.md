@@ -6379,3 +6379,31 @@
 **落盘**：本节的读数与结论同步写进 `records/01-迭代记录.md` 第一百六十七轮、`records/04-质量与验证记录.md` 第一百六十九节、`docs/03-详细设计说明书.md` §8.128、`docs/06-测试计划与用例.md` §3.143、`docs/07-风险管理计划.md` 第 1.109 行。
 
 **本批（第 161 ~ 170 轮）第 7 笔，只 commit 不 push。**
+
+## 第 168 轮（2026-12-01）
+
+**主题：把盘上那张 `build/run-shot.png` 真跑重生成一遍，新登记第 22 份分支证据，并让两条一直「跳过」的截图判据第一次真正执行；本轮产品码零改动。**
+
+**来由**：第 160 轮结账时把「`build/run-shot.png` 未重生成」登记成挂账 —— 那张图是第 118 轮跑出来的旧产物，此后各轮改了产品码却没再跑过图，盘上的图和当前 APK 已经不是一回事。比这更要紧的是 `RunScriptRealActionGuardTest` 里两条盯截图的判据（判据 7「盘上 PNG 的尺寸与字节须有已登记证据的表头认领」与判据 9「最新那份跑了 `--shot` 的证据须是认领者」），开头都有一句 `if (!shot.isFile) return` —— 盘上没产物时**直接跳过**。也就是说从落地那一刻起，这两条判据一次都没被真正走过；「判据存在」与「判据有效」之间，差着一次实跑。这一轮把两件事一起做掉：重跑真图，然后趁图在盘上，用两档反向变异证明这两条判据确实会实判。
+
+**真跑与登记**：先冷启动模拟器（AVD `Elder_API35`、设备 `emulator-5554`），真跑 `./run.sh --emulator --reinstall --shot --log records/branch-evidence/2026-12-01-r168-shot.log`，整跑 **33.7 秒**、退出码 0，`build/run-shot.png` 就地重生成。再把这次真跑登记成**第 22 份**分支证据，`RunScriptBranchEvidenceGuardTest` 的登记表追加第 22 项 —— `2026-12-01-r168-shot.log to BranchLog(bytes=4615, lines=89, md5="05dd18c654c264e6af029bebddaa54d0", verdictCount=20)` 加八条须有痕迹、三条不许有痕迹；类注释与测试注释里「二十一份证据」改成「**二十二份**」；`branchLogFloor` 由 21 升到 **22**。`RunScriptRealActionGuardTest` 一行都不用改 —— 它那三类 generic 判据是遍历 `evidenceFiles()` 的，新证据自动纳入；过去因 `if (!shot.isFile) return` 跳过的那两条，这一轮图在盘上，自动从跳过变成实判。
+
+**顺手更正一处陈旧注释**：`traceNeedleFloor` 的 KDoc 原写着「实测 121 条」，本轮用探针当场量，报文说「痕迹条数只有 177 条，低于下限 9999」—— 实测是 **177 条**，与旧注释相差 56 条。也就是说这个注释里的数长期是陈旧的，此前从未真正量准过。取值定为 **160**（低于实测、高于任何正常波动），注释改写为「实测 177 条，取值 160」。三个常量定稿：`branchLogFloor = 22`、`traceNeedleFloor = 160`、`briefLineFloor = 100`。
+
+**跑给你看的读数**：`:app:assembleDebug` **UP-TO-DATE**、`BUILD SUCCESSFUL in 1s`（38 actionable tasks: 38 up-to-date）；APK **11212409 字节 / md5 `ec7f18a4b34afc309877c98e092f717f`**（属第 160 代，本轮 `app/src/main` 零改动，不需换代）；安装回显 `Performing Streamed Install` / `Success`；启动 `Status: ok` / `LaunchState: COLD` / `TotalTime: 1795` / `WaitTime: 1866` / `Complete`；`[run] 进程 pid 1964`；`run-shot.png: 1 file pulled`（303208 bytes, 12.5 MB/s）；盘上 `build/run-shot.png` **303208 字节 / md5 `5711d8599b3ed2b9fd63830415db915c`**（`file` 判为 `PNG image data, 1080 x 2400`）；`build/run-emulator.log` **17019 字节**；`build/run-emulator.pid` 内容 **1241**；主机 `MINGW64_NT-10.0-26200` / `uname -n` = `LAPTOP-ORCFNQ6H`；时间 `2026-12-01 08:29:27 +0800`。证据终稿 **4615 字节 / 89 行 / md5 `05dd18c654c264e6af029bebddaa54d0`**（表头 15 行 `[branch]` 加一行分隔，其后是 `run.sh` 原样输出）。
+
+**反向变异**：真做过两档。其一，只把证据表头里那句字节数由 `303208` 改成 `303209`、盘上图一个字节不动 ⇒ 定向跑 **3 例报红**（判据 1 + 判据 7 + 判据 9）：`RunScriptBranchEvidenceGuardTest` 判据 1 报「有 1 份分支证据与登记读数对不上：`2026-12-01-r168-shot.log` 磁盘 4615 字节 / 89 行 / md5 `7721b4cb229a081d4097f64d5216bcc2`，登记 4615 / 89 / `05dd18c654c264e6af029bebddaa54d0`」；`RunScriptRealActionGuardTest` 判据 7 报「盘上的 run-shot.png 实测 1080x2400 / 303208 字节，而**没有一份**已登记证据的表头认领它：各份记的是 […] 2026-12-01-r168-shot.log → 1080x2400/303209」；判据 9 报「认领它的是 []，而最新那一份跑了 `--shot` 的证据是『2026-12-01-r168-shot.log』（第 168 轮）—— 它不在认领者里」。此外还专为读出痕迹条数把 `traceNeedleFloor` 临时改成 9999，那是**人为放红**，不算变异的后果 —— 第 168 轮重跑把这一点坐实：真实后果只有那 3 例（早先记成 4 例，是把探针的放红算进来了）。其二，把盘上图换成一份**合法但只有 8×8** 的 PNG（本轮复核用的一份是 **8 位灰度、77 字节**），证据一个字不动 ⇒ **恰好 2 例报红**（判据 7 与判据 9，报文同样报实测 `8x8 / 77 字节` 而认领者为空、最新那份记的仍是 `1080x2400/303208`），其余全绿 —— 这也反证了三档常量已调到正确位置。两档还原后 `md5sum` 复核：证据 = `05dd18c654c264e6af029bebddaa54d0` / 4615 字节 / 89 行；截图 = `5711d8599b3ed2b9fd63830415db915c` / 303208 字节。
+
+**定向复绿**：`./gradlew :app:testDebugUnitTest --tests "com.fortheelder.ui.RunScript*"` ⇒ 退出码 0、**二十九例 / 零红**、`BUILD SUCCESSFUL in 3s`。
+
+**全量读数**：七十七个 XML、**八百例**、零失败、零错误（本轮未加用例，例数与第 167 轮持平）。设备级这一轮**不重跑**（改的是文档与测试判据，不改产品码），照第 165 轮复述：一百九十五例、零失败、零错误、time 161.586。**这句话是复述，不是本轮的实测。**
+
+**改动的面**：测试 `RunScriptBranchEvidenceGuardTest.kt`（类注释一处 + 测试注释一处 + 登记表加第 22 项 + 三个常量）；证据 `records/branch-evidence/2026-12-01-r168-shot.log`（新）；产物 `build/run-shot.png`（重生成，不入库）、`build/run-emulator.log`、`build/run-emulator.pid`；`docs/03-详细设计说明书.md` §8.129、`docs/06-测试计划与用例.md` §3.144、`docs/07-风险管理计划.md` 修订行 1.110；`records/01-迭代记录.md` 第 168 轮、`records/04-质量与验证记录.md` 第一百七十节、`records/CHANGELOG.md` 本节。产品码零改动。
+
+**结掉的账**：挂账「`build/run-shot.png` 未重生成」（第 160 轮挂）在这一轮销掉 —— 不是靠人眼说「大概还行」，而是真跑一遍、读数落在盘上、并且被两条机器判据逐字认领。老账一律照旧（`docs/01` GAP-02/03/06/07、第 156 轮判据 8 依赖两份宿主行数、第 157 轮判据 2 散文计数陈旧、第 158 轮 `docs/07` 1.100 机械写法与 `frozenEqualsCap` 净减数归属未查明、第 159 轮变异「存活」机制未查明、第 160 轮「单次格内点按最迟 2.5 秒」估值偏松、第 164 轮第十一例与 `PlayVoice.headline` 模板字面耦合、第 165 轮第三至第十笔、第 166 轮余下五笔、第 167 轮两笔）。
+
+**新挂的一笔**：新证据表头里那句 `判定 PASS 全部 20 项` 是**人手写**的 —— `run.sh` 只输出二十项判定，并不自己吐这句合计；20 与条目表一一对应，却**没有任何机器校验**它俩是否还相等。与第 167 轮「正则与措辞耦合」同类：写的时候对，改的时候没人拦。另有一条实得值得记下：那两条截图判据原先对「盘上无产物」放行，本轮靠真跑产物加两档变异才第一次证明它们会**实判** —— 在此之前，「它们有效」这句话本身是没有证据的。
+
+**落盘**：本节的读数与结论同步写进 `records/01-迭代记录.md` 第 168 轮、`records/04-质量与验证记录.md` 第一百七十节、`docs/03-详细设计说明书.md` §8.129、`docs/06-测试计划与用例.md` §3.144、`docs/07-风险管理计划.md` 第 1.110 行。
+
+**本批（第 161 ~ 170 轮）第 8 笔，只 commit 不 push。**
