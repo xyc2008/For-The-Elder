@@ -475,12 +475,18 @@ class DocRevisionTableGuardTest {
          * `run.sh --emulator --reinstall --shot`，把 `build/run-shot.png` 由「盘上无产物」重生成成
          * 303208 字节 / 1080x2400，并新登记第 22 份分支证据 `2026-12-01-r168-shot.log`，
          * 靠产物落位把两条原本对「无产物」放行的截图判据拉回实判」（本批第 161 ~ 170 轮的
-         * 第 8 笔写入，末句写「只 commit 不 push；本批十笔在第 170 轮末一并 push」）。两个下限
+         * 第 8 笔写入，末句写「只 commit 不 push；本批十笔在第 170 轮末一并 push」）。
+         * 第 169 轮把 [knownRowCount] 从 111 抬到 112、[knownNewestVersion] 从 `1.110` 抬到 `1.111`：
+         * 这一轮往 `docs/07` 修订表尾追加了 1.111 那一行，记的是「给 `RhythmSignal.isPresence`
+         * 这道『哪几种信号算人在场』的过滤补上第一份专属用例 `RhythmPresenceKindsTest`
+         * （5 例：枚举层逐名钉五值 + 行为层按天喂灭屏/插电/拔电），并用反向变异
+         * （`isPresence` 加 `|| this == SCREEN_OFF`）证明旧 23 例一条都不会红」（本批第 161 ~ 170 轮的
+         * 第 9 笔写入，末句写「只 commit 不 push；本批十笔在第 170 轮末一并 push」）。两个下限
          * （`revisionRowFloor` / `labeledRowFloor`）与首行版本、首尾日期一律不动 —— 下限只写在落盘之前。
          */
-        const val knownRowCount = 111
+        const val knownRowCount = 112
         const val knownFirstVersion = "1.0"
-        const val knownNewestVersion = "1.110"
+        const val knownNewestVersion = "1.111"
         const val knownFirstDate = "2026-11-21"
         const val knownNewestDate = "2026-12-01"
         val knownExemptVersions = setOf("1.40")
