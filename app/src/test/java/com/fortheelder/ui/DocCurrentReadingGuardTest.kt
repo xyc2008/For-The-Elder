@@ -46,7 +46,7 @@ import org.junit.Test
  * （`records/01` 里 16 个孤立 `\r` 造成的位移），行号、别名、目标、`gap`、数值、分档判定**逐字相同**。
  * 所以这里直接用 `readText()`，行号靠数 `\n` 得出（`\r` 不参与计数，两种口径的行号本来就一样）。
  *
- * ## 八条用例
+ * ## 九条用例
  *
  * 1. [everyManagedDocIsRead]：16 份受管文档一份不少、每份至少有一个正文里用的别名。
  * 2. [everyRoundDocStopsAtTheSameRound]：含轮次章节的文档不少于 [roundDocFloor] 份，且**五者的最大轮次号
@@ -69,8 +69,11 @@ import org.junit.Test
  * 7. [claimSurfaceIsCounted]：总命中处数不低于 [totalHitFloor]、落在轮次章节之外的不少于 [noChapterFloor]。
  *    这是第二道防线：章节定位器一旦坏掉，所有命中都会掉进「不分章节」这一档，第 3 ~ 6 条就双双变成空转的绿。
  * 8. [frozenCountRiseComesFromTheDemotedPair]：把「上一轮那两节降格时浮现的那一笔」钉成机器账 —— 两份宿主各取
- *    最近两节，四节各自恰好 [demotedPairRows] 行；当轮那两节的 18 处**全部分区为「当轮面」**、上一轮那两节
- *    18 处**全部为历史段**，两笔行数彼此相等。第 151 轮记下的人工推算（+18 出自降格而非新写）由此可复算。
+ *    最近两节，四节各自恰好 [demotedPairRows] 行；当轮那两节的 14 处**全部分区为「当轮面」**、上一轮那两节
+ *    14 处**全部为历史段**，两笔行数彼此相等。第 151 轮记下的人工推算（+18 出自降格而非新写）由此可复算。
+ * 9. [registeredCountIsQuotedAsSeven]：读**本文件自己的源码**，凡是出现「[frozenTargets] 上的…份文档」这个
+ *    形状的句子，译出的数必须都等于 [frozenTargets] 的项数；且表里必须含 [FACADE_DOC]（那句措辞里写了
+ *    「含门面」）。第 166 轮登记为挂账 ②（措辞写「九份」而表里只剩七项），第 167 轮改口并把它钉成机器账。
  *
  * ## 它不保证什么
  *
@@ -83,7 +86,7 @@ import org.junit.Test
  * - **反向面判得间接**。第 5 条不是「历史快照必须不等现值」（那会把门面与 [frozenTargets] 上那些巧合
  *   判成缺陷），而是「不等现值的数量有下限 + 恰好相等时被引对象必须是门面或登记表上的文档」两条合起来
  *   逼近。
- * - **登记表是一处已知的放宽**（第 138 轮）。[frozenTargets] 上的九份文档（含门面），其历史读数
+ * - **登记表是一处已知的放宽**（第 138 轮）。[frozenTargets] 上的七份文档（含门面），其历史读数
  *   **与现值相等不再被这条判据管**。配套护栏只有上限与钉长度两条：上限卡在实测值上、钉长度在文档长大的
  *   那一刻先红。**一份文档只要还在表里，它头上的历史读数就是这条判据的盲区** —— 表越长，盲区越大，
  *   所以往表里加项要当成一处真放宽来登记，不能顺手加。
@@ -532,6 +535,37 @@ class DocCurrentReadingGuardTest {
         )
     }
 
+    @Test
+    fun registeredCountIsQuotedAsSeven() {
+        val self = File(repoRoot, "app/src/test/java/com/fortheelder/ui/DocCurrentReadingGuardTest.kt")
+        assertTrue(
+            "本用例要读的是它自己的源码，找不到：${self.path}",
+            self.isFile,
+        )
+        val source = self.readText()
+        val shape = Regex("""\[frozenTargets\]\s*上的([一二三四五六七八九十]+)份文档""")
+        val quoted = shape.findAll(source).map { it.groupValues[1] }.toList()
+        assertTrue(
+            "本文件里一处「[frozenTargets] 上的…份文档」都找不到 —— 那么「登记表项数与措辞一致」这条" +
+                "判据就在空转（措辞被改写或删掉时会发生这件事）",
+            quoted.isNotEmpty(),
+        )
+        val size = frozenTargets.size
+        for (word in quoted) {
+            assertTrue(
+                "本文件里写着「[frozenTargets] 上的${word}份文档」，可 [frozenTargets] 表里此刻是 $size 项 —— " +
+                    "登记表每摘一项或加一项，这句措辞就得跟着改；第 165 轮由九项缩到八项、第 166 轮由八项缩到" +
+                    "七项都漏改过这一句（第 166 轮登记为挂账 ②，第 167 轮销账并钉成机器账）。",
+                chineseToInt(word) == size.toLong(),
+            )
+        }
+        assertTrue(
+            "那句措辞里写着「含门面」，可 [FACADE_DOC] 并不在 [frozenTargets] 里 —— 要么把门面加回表，" +
+                "要么把这半句删掉。",
+            frozenTargets.containsKey(FACADE_DOC),
+        )
+    }
+
     private companion object {
         /**
          * 受管文档与它们**在正文里用的别名**（照抄普查脚本的 `MANAGED`）。
@@ -813,8 +847,14 @@ class DocCurrentReadingGuardTest {
          * ＝ −2 —— 与上一轮那种「一节一张表、十八处」的来路同形地**不同数**，本轮只照实记读数，
          * 差额未逐处重探、成因不编（当轮新写的两节各七行，其中落在当轮面上的那些不进这个数）。
          * 报红实跑报文逐字为「上限 0，现 348 处」。
+         *
+         * 第 167 轮本表七项一个字节未动（七份被登记文档的长度本轮次全数不差），真数由 348 涨到 362，
+         * ＝ +14 —— 与上一轮那种「一节一张表、七处」的来路同形地**不同数**：当轮新写的两节
+         * —— records/01 §167 与 records/04 第一百六十九节 —— 各含一张七行跨文档读数表，七 + 七 = 14。
+         * 这一轮是两趟分明的实跑：两节中后落盘的那一节写下之前跑，读到 355，报文逐字为
+         * 「上限 348，现 355 处」；那一节落盘之后再跑，报文逐字为「上限 355，现 362 处」。
          */
-        const val frozenEqualsCap = 348
+        const val frozenEqualsCap = 362
 
         /**
          * 每一节里那张跨文档表的行数（第 156 轮起由 [frozenCountRiseComesFromTheDemotedPair] 钉住；

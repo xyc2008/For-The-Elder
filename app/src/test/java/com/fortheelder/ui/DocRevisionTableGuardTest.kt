@@ -463,12 +463,18 @@ class DocRevisionTableGuardTest {
          * 这一轮往 `docs/07` 修订表尾追加了 1.108 那一行，记的是「把六处条目数从「7 条」改成
          * 「8 条」、把 `PlayVoice.kt` 的八处 `:79` 与一处 `:53` 对齐到 `:82` 与 `:56`，
          * 同时把 `DocCurrentReadingGuardTest` 的登记表摘掉一份文档」（本批第 161 ~ 170 轮的
-         * 第 6 笔写入，末句写「只 commit 不 push；本批十笔在第 170 轮末一并 push」）。两个下限
+         * 第 6 笔写入，末句写「只 commit 不 push；本批十笔在第 170 轮末一并 push」）。
+         * 第 167 轮把 [knownRowCount] 从 109 抬到 110、[knownNewestVersion] 从 `1.108` 抬到 `1.109`：
+         * 这一轮往 `docs/07` 修订表尾追加了 1.109 那一行，记的是「把 `DocCurrentReadingGuardTest`
+         * 里那句「九份文档」的陈旧话术从源码收成七份、并为「源码散文里的数目字」与「登记表实际项数」
+         * 这层映射补上第九条判据 `registeredCountIsQuotedAsSeven`，顺带把 `docs/03` 缺的那一级
+         * 轮次标题补齐」（本批第 161 ~ 170 轮的第 7 笔写入，末句写「只 commit 不 push；
+         * 本批十笔在第 170 轮末一并 push」）。两个下限
          * （`revisionRowFloor` / `labeledRowFloor`）与首行版本、首尾日期一律不动 —— 下限只写在落盘之前。
          */
-        const val knownRowCount = 109
+        const val knownRowCount = 110
         const val knownFirstVersion = "1.0"
-        const val knownNewestVersion = "1.108"
+        const val knownNewestVersion = "1.109"
         const val knownFirstDate = "2026-11-21"
         const val knownNewestDate = "2026-11-29"
         val knownExemptVersions = setOf("1.40")
