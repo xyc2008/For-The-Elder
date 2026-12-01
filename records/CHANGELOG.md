@@ -6433,3 +6433,29 @@
 **落盘**：本节的读数与结论同步写进 `records/01-迭代记录.md` 第 169 轮、`records/04-质量与验证记录.md` 第一百七十一节、`docs/03-详细设计说明书.md` §8.130、`docs/06-测试计划与用例.md` §3.145、`docs/07-风险管理计划.md` 第 1.111 行。
 
 **本批（第 161 ~ 170 轮）第 9 笔，只 commit 不 push。**
+
+## 第 170 轮（2026-12-01）
+
+**主题**：给两个统计地基补上第一条专属用例 —— 中位数偶数取靠前、偏差要过半才动，这两条反直觉规矩首次被钉成数值；本轮产品码零改动。
+
+**来由**：上一轮（第 169 轮）结出来的教训是「看着像在护某句话的用例，实际护的是别的东西」——`isPresence` 那条路上，旧二十三例看着像在护「有账」，实际护的是「二十条门槛」。同一把尺子量到这一处：`RhythmInference.kt` 里躺着 `medianOf`（第 269 行）与 `medianAbsoluteDeviation`（第 277 行）两个小函数，整条节律推断都在用它们，可此前 78 个测试类里**没有一条**直接钉住它们的读数。节律阈值那批用例走的是整条链路（喂进一串作息、看推出的节律对不对），验的是「链路合不合」，不是「这两个地基函数自己怎么算」。于是有两个反直觉的规矩一直无据：一是**偶数个样本取靠前那个中位数**（不是两数平均），二是**偏差只在小半数样本上被撼动时才改判**（离群值再多也压不动 MAD）。第 170 轮就把这两条钉成数值。
+
+**真跑与登记（做法）**：新落一个测试文件 `app/src/test/java/com/fortheelder/domain/engine/rhythm/RhythmStatisticsTest.kt`（75 行 / 3150 字节 / 6 例，反引号中文方法名，与同目录既有 `RhythmInferenceTest.kt` 同款）。六例逐条：第 25 行钉奇数取正中（`[10,20,30]`→20、`[140,145,150,155,160]`→150）；第 31 行与第 33 行钉偶数**取靠前**（`medianOf(listOf(10,20,30,40))` 得 20），第 34 行再用 `assertNotEquals(25, …)` 把「不是平均值」这层反证写死；第 38 行与第 41 行钉「只有两个样本时也取靠前」（`[60,1380]`→60），第 42 行 `assertNotEquals(720, …)` 反证；第 48 行与第 51 行钉基线偏差（`[140,145,150,155,160]`→MAD 5）；第 55 行至第 65 行加一个离群值 1380 后 MAD **不变**，第 61 至 65 行那条断言带消息「多一个离群值不该改变偏差判断」；第 69 行与第 72 至 73 行钉多数一致时 MAD 为 0。产品码一字未动。
+
+**跑给你看的读数**：定向首跑 `./gradlew :app:testDebugUnitTest --tests "*RhythmStatisticsTest*" --tests "*RhythmInferenceTest*"` ⇒ `BUILD SUCCESSFUL in 3s`（6 例新用例 + 同目录 `RhythmInferenceTest` 既有 23 例一并过）。
+
+**反向变异**：把 `medianOf` 改成偶数取两数平均（即破坏「取靠前」这条规矩）⇒ `BUILD FAILED in 8s`，`29 tests completed, 3 failed`，三道红**全部**来自本轮新用例：第 33 行 `expected:<20> but was:<25>`、第 41 行 `expected:<60> but was:<720>`、第 61 行 `多一个离群值不该改变偏差判断 expected:<5> but was:<7>`（这条最有意思：偶数取平均会把 MAD 本身拽偏，于是「抗离群」这条性质在数值上一起塌掉）。三红之外无一处受牵连，说明这六例是**专属**证据，不是把既有链路的读数换个写法再抄一遍。变异已还原，`RhythmInference.kt` 复核为 12504 字节 / md5 `bb0858e4c5500b1088e9ec0fe63a15cf`（与变异前逐位相同）。
+
+**定向复绿**：还原后再跑同一条定向命令，命中 `FROM-CACHE` ⇒ 不作证据，只说明源码回到原样。
+
+**全量读数**：`./gradlew :app:testDebugUnitTest`，先跑一次取实测（如预期红在 `DocCurrentReadingGuardTest > historicalClaimsStaySnapshots`：上限 390、现 **404** 处，与预测的 390+14 逐位吻合；另有两道红是本节当时尚未落盘导致的轮次不一致 —— `everyRoundDocStopsAtTheSameRound` 与 `DocRoundAgreementGuardTest > readmeClaimsAgreeWithRoundDocs`）。回填上限后复跑 ⇒ `BUILD SUCCESSFUL`：**79 个测试类 / 811 例 / 零失败 / 零错误**（上一轮 78 类 / 805 例，本轮 +1 类 +6 例）。`frozenEqualsCap` 由 390 回填为实测 **404**。
+
+**改动的面**：测试新增 `app/src/test/java/com/fortheelder/domain/engine/rhythm/RhythmStatisticsTest.kt`（6 例）；测试改动 `app/src/test/java/com/fortheelder/ui/DocRevisionTableGuardTest.kt`（第 481 行 `knownRowCount` 112→113、第 483 行 `knownNewestVersion` `"1.111"`→`"1.112"`）与 `app/src/test/java/com/fortheelder/ui/DocCurrentReadingGuardTest.kt`（第 863 行 `frozenEqualsCap` 390→404）；文档改动 `docs/03-详细设计说明书.md` §8.131、`docs/06-测试计划与用例.md` §3.146、`docs/07-风险管理计划.md` 第 1.112 行、`README.md` 四处（轮次 169→170、测试类数 78→79、例数 805→811，长度仍 8520）；记录三份（本文件本节、`records/01-迭代记录.md` 第 170 轮、`records/04-质量与验证记录.md` 第一百七十二节）。产品码（`app/src/main`）**零改动**。
+
+**结掉的账**：结掉的是「两个统计地基函数无专属证据」这一笔老账 —— 它从第 155 轮前后就躺在挂账里，形态是「节律那一块的底层工具没人直接验」。这一轮把它拆成两条可判的数值规矩（偶数取靠前、偏差要过半才动）并各自钉上反证，账清了。同时把「变异只打红新用例」这层证据一并留档，堵住「新用例只是把旧读数换个写法复述」这条最容易被忽略的假证据路径。
+
+**新挂的一笔**：第 5 例把「熬夜」样本定成 1380，这个取值与 MAD 的**抗离群性质**耦合 —— 换言之，这条用例之所以能在离群值进来后仍断言 MAD=5，靠的是 1380 足够远、撑不动半数样本。若将来有人把 1380 改成 145（离中位数近的小扰动），「多一个离群值不该改变偏差判断」这句话就**不再被这条用例证明**，而用例本身仍会绿。这跟第 164 轮的「第十一例与 `PlayVoice.headline` 模板字面耦合」、第 169 轮的「枚举层逐名钉 `RhythmKind` 五值」同一类：判据的强度悄悄系在一个具体数字上，数字一改，强度就不声不响地漏了。这一笔已写进 `docs/03-详细设计说明书.md` §8.131.6 与 `docs/06-测试计划与用例.md` §3.146.5。
+
+**落盘**：本节读数与结论同步写进 `records/01-迭代记录.md` 第 170 轮、`records/04-质量与验证记录.md` 第一百七十二节、`docs/03-详细设计说明书.md` §8.131、`docs/06-测试计划与用例.md` §3.146、`docs/07-风险管理计划.md` 第 1.112 行、`README.md`。
+
+**本批（第 161 ~ 170 轮）第 10 笔，本批收尾并 push。**

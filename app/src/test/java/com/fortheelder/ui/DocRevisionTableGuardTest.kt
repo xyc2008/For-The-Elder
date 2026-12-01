@@ -481,12 +481,18 @@ class DocRevisionTableGuardTest {
          * 这道『哪几种信号算人在场』的过滤补上第一份专属用例 `RhythmPresenceKindsTest`
          * （5 例：枚举层逐名钉五值 + 行为层按天喂灭屏/插电/拔电），并用反向变异
          * （`isPresence` 加 `|| this == SCREEN_OFF`）证明旧 23 例一条都不会红」（本批第 161 ~ 170 轮的
-         * 第 9 笔写入，末句写「只 commit 不 push；本批十笔在第 170 轮末一并 push」）。两个下限
+         * 第 9 笔写入，末句写「只 commit 不 push；本批十笔在第 170 轮末一并 push」）。
+         * 第 170 轮把 [knownRowCount] 从 112 抬到 113、[knownNewestVersion] 从 `1.111` 抬到 `1.112`：
+         * 这一轮往 `docs/07` 修订表尾追加了 1.112 那一行，记的是「给 `medianOf` 与
+         * `medianAbsoluteDeviation` 这两个统计地基补上第一份专属用例 `RhythmStatisticsTest`
+         * （6 例：中位数两条反直觉规矩 + 中位绝对偏差的抗离群），并用反向变异
+         * （`medianOf` 偶数取两数平均）证明旧 23 例一条都不会红」（本批第 161 ~ 170 轮的
+         * 第 10 笔写入，末句写「本批十笔在第 170 轮末一并 push」）。两个下限
          * （`revisionRowFloor` / `labeledRowFloor`）与首行版本、首尾日期一律不动 —— 下限只写在落盘之前。
          */
-        const val knownRowCount = 112
+        const val knownRowCount = 113
         const val knownFirstVersion = "1.0"
-        const val knownNewestVersion = "1.111"
+        const val knownNewestVersion = "1.112"
         const val knownFirstDate = "2026-11-21"
         const val knownNewestDate = "2026-12-01"
         val knownExemptVersions = setOf("1.40")
